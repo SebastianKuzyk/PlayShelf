@@ -73,10 +73,12 @@ class PulpitViewModel(
     private val extras = MutableStateFlow<Map<Long, GameSummary>>(emptyMap())
     private val filter = MutableStateFlow(PulpitFilter())
     private val enriching = MutableStateFlow(false)
+    private val scores = MutableStateFlow<Map<Long, Int>>(emptyMap())
     private val seen = mutableSetOf<Long>()
+    private val scored = mutableSetOf<Long>()
     private var inflight = 0
 
-    val ui: StateFlow<PulpitUi> = combine(
+    private val shelfFlow = combine(
         library.observeAll(userId),
         catalog,
         extras,
@@ -123,6 +125,19 @@ class PulpitViewModel(
             platforms = orderedPlatforms(platformPool),
             filter = active
         )
+    }
+
+    val ui: StateFlow<PulpitUi> = combine(shelfFlow, scores) { base, scoreMap ->
+        if (scoreMap.isEmpty()) {
+            base
+        } else {
+            base.copy(
+                recommendations = base.recommendations.map { game ->
+                    val percent = scoreMap[game.id] ?: return@map game
+                    if (game.playerPercent == percent) game else game.copy(playerPercent = percent)
+                }
+            )
+        }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PulpitUi())
 
     init {
@@ -144,6 +159,13 @@ class PulpitViewModel(
                     }
                 }.filter { it > 0 }.distinct()
             }.distinctUntilChanged().collect { enrich(it) }
+        }
+        viewModelScope.launch {
+            catalog.collect { shelf ->
+                if (shelf is ShelfCatalog.Ready) {
+                    loadScores(shelf.recommendations.map { it.id })
+                }
+            }
         }
     }
 
@@ -194,6 +216,23 @@ class PulpitViewModel(
     fun saveReview(entry: LibraryEntry, rating: Int, text: String) {
         viewModelScope.launch {
             library.saveReview(userId, entry.toSummary(), rating.takeIf { it in 1..10 }, text)
+        }
+    }
+
+    private fun loadScores(ids: List<Long>) {
+        val todo = ids.filter { it !in scored && SampleCatalog.steamAppId(it) != null }.distinct().take(24)
+        if (todo.isEmpty()) return
+        scored += todo
+        viewModelScope.launch {
+            todo.chunked(3).forEach { chunk ->
+                coroutineScope {
+                    chunk.map { id ->
+                        async { id to games.playerScore(id) }
+                    }.awaitAll().forEach { (id, percent) ->
+                        if (percent != null) scores.update { it + (id to percent) }
+                    }
+                }
+            }
         }
     }
 

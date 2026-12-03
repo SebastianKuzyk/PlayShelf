@@ -23,6 +23,7 @@ import pl.sebastiankuzyk.playshelf.domain.matches
 import pl.sebastiankuzyk.playshelf.domain.normalizeTitle
 import pl.sebastiankuzyk.playshelf.domain.polishCount
 import pl.sebastiankuzyk.playshelf.domain.pulpitStats
+import pl.sebastiankuzyk.playshelf.domain.recommendPercent
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
@@ -172,6 +173,16 @@ class PlayShelfLogicTest {
         assertEquals("5 ukończonych", polishCount(5, "ukończona", "ukończone", "ukończonych"))
         assertEquals("12 ukończonych", polishCount(12, "ukończona", "ukończone", "ukończonych"))
         assertEquals("22 ukończone", polishCount(22, "ukończona", "ukończone", "ukończonych"))
+    }
+
+    @Test
+    fun steamReviewPercentIsPositiveShare() {
+        assertEquals(67, recommendPercent(100, 50))
+        assertEquals(100, recommendPercent(10, 0))
+        assertEquals(0, recommendPercent(0, 4))
+        assertEquals(90, recommendPercent(363710, 42602))
+        assertNull(recommendPercent(0, 0))
+        assertNull(recommendPercent(-1, 3))
     }
 
     private fun shelfGame(

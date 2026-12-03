@@ -148,6 +148,7 @@ fun GamePosterCard(
     modifier: Modifier = Modifier,
     width: Dp? = 118.dp,
     subtitle: String? = null,
+    subtitleColor: Color = ShelfColors.muted,
     badge: String? = null,
     badgeColor: Color = ShelfColors.accent,
     fallbackUrl: String? = null
@@ -198,7 +199,7 @@ fun GamePosterCard(
         if (subtitle != null) {
             Text(
                 text = subtitle,
-                color = ShelfColors.muted,
+                color = subtitleColor,
                 fontSize = 11.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

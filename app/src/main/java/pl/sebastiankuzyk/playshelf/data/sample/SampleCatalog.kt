@@ -176,6 +176,8 @@ object SampleCatalog {
         )
     )
 
+    fun steamAppId(id: Long): Long? = if (id > 0) id else steamApps[id]
+
     fun summaries(): List<GameSummary> = games.map { it.summary }
 
     fun details(id: Long): GameDetails? {

@@ -8,7 +8,8 @@ data class GameSummary(
     val rating: Double?,
     val metacritic: Int?,
     val platforms: List<String>,
-    val genres: List<String>
+    val genres: List<String>,
+    val playerPercent: Int? = null
 )
 
 data class GameDetails(

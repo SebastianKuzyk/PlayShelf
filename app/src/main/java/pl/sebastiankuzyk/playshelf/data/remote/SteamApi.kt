@@ -1,6 +1,7 @@
 package pl.sebastiankuzyk.playshelf.data.remote
 
 import retrofit2.http.GET
+import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface SteamApi {
@@ -22,4 +23,11 @@ interface SteamApi {
         @Query("appids") appId: Long,
         @Query("l") language: String = "polish"
     ): Map<String, SteamAppEnvelope>
+
+    @GET("apphoverpublic/{appId}")
+    suspend fun hover(
+        @Path("appId") appId: Long,
+        @Query("l") language: String = "english",
+        @Query("json") json: Int = 1
+    ): SteamHoverResponse
 }
