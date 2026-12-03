@@ -11,7 +11,8 @@ interface CheapSharkApi {
         @Query("sortBy") sortBy: String = "Savings",
         @Query("onSale") onSale: Int = 1,
         @Query("upperPrice") upperPrice: Int? = null,
-        @Query("lowerPrice") lowerPrice: Int? = null
+        @Query("lowerPrice") lowerPrice: Int? = null,
+        @Query("steamAppID") steamAppID: Long? = null
     ): List<CheapDealDto>
 
     @GET("games")

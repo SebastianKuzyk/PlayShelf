@@ -216,6 +216,11 @@
     <string name="filter_score_min">od %1$d</string>
     <string name="completed_on">Ukończona %1$s</string>
     <string name="cd_filter">Filtruj gry</string>
+    <string name="cd_sales">Promocje z twoich list</string>
+    <string name="sales_title">Promocje</string>
+    <string name="sales_body">Gry z twoich list, które są teraz taniej.</string>
+    <string name="sales_empty">Żadna gra z twoich list nie jest teraz na promocji.</string>
+    <string name="sales_failed">Nie udało się sprawdzić cen. Spróbuj ponownie.</string>
     <string name="cd_complete">Oznacz jako ukończone</string>
     <string name="cd_start">Zacznij grać</string>
     <string name="cd_open_list">Otwórz listę</string>

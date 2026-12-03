@@ -182,6 +182,12 @@ data class CommentRow(
     val userName: String
 )
 
+data class ListedGameRow(
+    val gameId: Long,
+    val title: String,
+    val coverUrl: String?
+)
+
 data class CommunityTierRow(
     val id: Long,
     val name: String,

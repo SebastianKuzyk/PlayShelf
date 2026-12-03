@@ -70,6 +70,16 @@ interface TierDao {
 
     @Query(
         """
+        SELECT tier_items.gameId AS gameId, tier_items.title AS title, tier_items.coverUrl AS coverUrl
+        FROM tier_items
+        INNER JOIN tier_lists ON tier_lists.id = tier_items.tierListId
+        WHERE tier_lists.userId = :userId
+        """
+    )
+    fun observeOwned(userId: Long): Flow<List<ListedGameRow>>
+
+    @Query(
+        """
         SELECT tier_lists.id, tier_lists.name, tier_lists.createdAt, tier_lists.userId,
             users.displayName AS authorName,
             (SELECT COUNT(*) FROM tier_items WHERE tierListId = tier_lists.id) AS itemCount
@@ -142,6 +152,17 @@ interface CustomListDao {
 
     @Query("DELETE FROM custom_list_items WHERE listId = :listId AND gameId = :gameId")
     suspend fun deleteItem(listId: Long, gameId: Long)
+
+    @Query(
+        """
+        SELECT custom_list_items.gameId AS gameId, custom_list_items.title AS title,
+            custom_list_items.coverUrl AS coverUrl
+        FROM custom_list_items
+        INNER JOIN custom_lists ON custom_lists.id = custom_list_items.listId
+        WHERE custom_lists.userId = :userId
+        """
+    )
+    fun observeOwned(userId: Long): Flow<List<ListedGameRow>>
 }
 
 @Dao

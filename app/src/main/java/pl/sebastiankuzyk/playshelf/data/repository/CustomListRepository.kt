@@ -8,6 +8,7 @@ import pl.sebastiankuzyk.playshelf.data.local.CustomListItemEntity
 import pl.sebastiankuzyk.playshelf.domain.CustomListItem
 import pl.sebastiankuzyk.playshelf.domain.CustomListSummary
 import pl.sebastiankuzyk.playshelf.domain.GameSummary
+import pl.sebastiankuzyk.playshelf.domain.OwnedGame
 
 class CustomListRepository(private val dao: CustomListDao) {
     fun observeLists(userId: Long): Flow<List<CustomListSummary>> = dao.observeLists(userId).map { rows ->
@@ -20,6 +21,10 @@ class CustomListRepository(private val dao: CustomListDao) {
 
     fun observeItems(id: Long): Flow<List<CustomListItem>> = dao.observeItems(id).map { rows ->
         rows.map { CustomListItem(it.gameId, it.title, it.coverUrl, it.addedAt) }
+    }
+
+    fun observeOwned(userId: Long): Flow<List<OwnedGame>> = dao.observeOwned(userId).map { rows ->
+        rows.map { OwnedGame(it.gameId, it.title, it.coverUrl) }
     }
 
     fun observeMembership(userId: Long, gameId: Long): Flow<Set<Long>> {
