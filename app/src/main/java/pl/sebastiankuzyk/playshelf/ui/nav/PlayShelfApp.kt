@@ -38,6 +38,7 @@ import pl.sebastiankuzyk.playshelf.ui.collection.CollectionScreen
 import pl.sebastiankuzyk.playshelf.ui.detail.GameDetailScreen
 import pl.sebastiankuzyk.playshelf.ui.pulpit.PulpitScreen
 import pl.sebastiankuzyk.playshelf.ui.discover.DiscoverScreen
+import pl.sebastiankuzyk.playshelf.ui.profile.FriendProfileScreen
 import pl.sebastiankuzyk.playshelf.ui.profile.ProfileScreen
 import pl.sebastiankuzyk.playshelf.ui.search.SearchScreen
 import pl.sebastiankuzyk.playshelf.ui.theme.ShelfColors
@@ -146,7 +147,23 @@ fun PlayShelfApp(container: AppContainer) {
                     )
                 }
                 composable("profile") {
-                    ProfileScreen(container = container, onOpenGame = { id -> nav.navigate("game/$id") })
+                    ProfileScreen(
+                        container = container,
+                        onOpenGame = { id -> nav.navigate("game/$id") },
+                        onOpenFriend = { id -> nav.navigate("friend/$id") }
+                    )
+                }
+                composable(
+                    route = "friend/{userId}",
+                    arguments = listOf(navArgument("userId") { type = NavType.LongType })
+                ) { entry ->
+                    val id = entry.arguments?.getLong("userId") ?: return@composable
+                    FriendProfileScreen(
+                        container = container,
+                        friendId = id,
+                        onBack = { nav.popBackStack() },
+                        onOpenGame = { gameId -> nav.navigate("game/$gameId") }
+                    )
                 }
                 composable(
                     route = "game/{gameId}",

@@ -16,6 +16,30 @@ interface UserDao {
 
     @Insert
     suspend fun insert(user: UserEntity): Long
+
+    @Query(
+        """
+        SELECT id, displayName, email FROM users
+        WHERE id != :me
+        ORDER BY displayName COLLATE NOCASE
+        """
+    )
+    fun observeOthers(me: Long): Flow<List<UserBrief>>
+}
+
+@Dao
+interface FollowDao {
+    @Query("SELECT followedId FROM follows WHERE followerId = :me")
+    fun observeFollowingIds(me: Long): Flow<List<Long>>
+
+    @Query("SELECT followerId FROM follows WHERE followedId = :me")
+    fun observeFollowerIds(me: Long): Flow<List<Long>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(follow: FollowEntity)
+
+    @Query("DELETE FROM follows WHERE followerId = :me AND followedId = :them")
+    suspend fun delete(me: Long, them: Long)
 }
 
 @Dao
@@ -186,6 +210,7 @@ interface MediaDao {
                 WHERE authorId = library_entries.userId AND gameId = library_entries.gameId) AS commentCount
         FROM library_entries
         INNER JOIN users ON users.id = library_entries.userId
+        INNER JOIN follows ON follows.followerId = :viewerId AND follows.followedId = library_entries.userId
         WHERE (library_entries.review IS NOT NULL AND length(trim(library_entries.review)) > 0)
             OR library_entries.userRating IS NOT NULL
         ORDER BY likeCount DESC, library_entries.updatedAt DESC

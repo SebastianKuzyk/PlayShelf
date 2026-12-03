@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -19,6 +20,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -44,7 +49,8 @@ import pl.sebastiankuzyk.playshelf.ui.theme.ShelfColors
 @Composable
 fun ProfileScreen(
     container: AppContainer,
-    onOpenGame: (Long) -> Unit
+    onOpenGame: (Long) -> Unit,
+    onOpenFriend: (Long) -> Unit
 ) {
     val userId = container.auth.currentUserId()
     val viewModel: ProfileViewModel = viewModel(
@@ -56,6 +62,7 @@ fun ProfileScreen(
     val ratings = state.entries.mapNotNull { it.userRating }
     val reviews = state.entries.count { !it.review.isNullOrBlank() }
     val average = if (ratings.isEmpty()) "—" else formatScore(ratings.average())
+    var friendsTab by rememberSaveable { mutableStateOf(false) }
     val stats = GameStatus.entries.map { status ->
         status.label() to state.entries.count { it.status == status }.toString()
     } + listOf(
@@ -64,12 +71,7 @@ fun ProfileScreen(
         stringResource(R.string.profile_lists) to state.listCount.toString()
     )
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(bottom = 24.dp)
-    ) {
+    Column(Modifier.fillMaxSize()) {
         Text(
             stringResource(R.string.profile_title),
             color = ShelfColors.text,
@@ -77,6 +79,21 @@ fun ProfileScreen(
             fontSize = 28.sp,
             modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp)
         )
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            ProfileTab(stringResource(R.string.profile_me), selected = !friendsTab) { friendsTab = false }
+            Spacer(Modifier.width(8.dp))
+            ProfileTab(stringResource(R.string.friends_title), selected = friendsTab) { friendsTab = true }
+        }
+        if (friendsTab) {
+            FriendsPane(container = container, onOpenFriend = onOpenFriend, modifier = Modifier.weight(1f))
+            return@Column
+        }
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 24.dp)
+        ) {
         Text(
             stringResource(R.string.profile_subtitle),
             color = ShelfColors.muted,
@@ -124,11 +141,6 @@ fun ProfileScreen(
         ) {
             Text(stringResource(R.string.logout), fontWeight = FontWeight.SemiBold)
         }
-        InfoCard(
-            title = stringResource(R.string.friends_title),
-            body = stringResource(R.string.friends_body),
-            modifier = Modifier.padding(horizontal = 16.dp)
-        )
         SectionHeader(stringResource(R.string.profile_recent), modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
         if (state.entries.isEmpty()) {
             Text(
@@ -161,5 +173,20 @@ fun ProfileScreen(
                 Text(stringResource(R.string.attribution_cheap), color = ShelfColors.muted)
             }
         }
+        }
     }
+}
+
+@Composable
+private fun ProfileTab(label: String, selected: Boolean, onClick: () -> Unit) {
+    Text(
+        label,
+        color = if (selected) ShelfColors.text else ShelfColors.muted,
+        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (selected) ShelfColors.surfaceHigh else ShelfColors.surface)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+    )
 }

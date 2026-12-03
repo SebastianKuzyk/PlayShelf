@@ -19,6 +19,23 @@ data class UserEntity(
 )
 
 @Entity(
+    tableName = "follows",
+    primaryKeys = ["followerId", "followedId"],
+    indices = [Index("followedId")]
+)
+data class FollowEntity(
+    val followerId: Long,
+    val followedId: Long,
+    val createdAt: Long
+)
+
+data class UserBrief(
+    val id: Long,
+    val displayName: String,
+    val email: String
+)
+
+@Entity(
     tableName = "library_entries",
     primaryKeys = ["userId", "gameId"],
     indices = [Index("userId")]
