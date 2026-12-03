@@ -4,6 +4,7 @@ import android.app.Application
 import pl.sebastiankuzyk.playshelf.data.auth.AuthRepository
 import pl.sebastiankuzyk.playshelf.data.local.PlayShelfDatabase
 import pl.sebastiankuzyk.playshelf.data.remote.Network
+import pl.sebastiankuzyk.playshelf.data.repository.CustomListRepository
 import pl.sebastiankuzyk.playshelf.data.repository.DealRepository
 import pl.sebastiankuzyk.playshelf.data.repository.GameRepository
 import pl.sebastiankuzyk.playshelf.data.repository.LibraryRepository
@@ -27,5 +28,6 @@ class AppContainer(application: Application) {
     val games = GameRepository(Network.steam(http))
     val library = LibraryRepository(database.libraryDao())
     val tiers = TierRepository(database.tierDao())
+    val customLists = CustomListRepository(database.customListDao())
     val deals = DealRepository(Network.cheapShark(http), database.priceDao())
 }

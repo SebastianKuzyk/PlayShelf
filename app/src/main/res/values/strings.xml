@@ -30,16 +30,16 @@
     <string name="refresh">Odśwież</string>
     <string name="back">Wróć</string>
 
-    <string name="status_playing">Gram</string>
+    <string name="status_playing">Gram teraz</string>
     <string name="status_completed">Ukończone</string>
     <string name="status_backlog">Backlog</string>
     <string name="status_dropped">Porzucone</string>
-    <string name="status_wishlist">Lista życzeń</string>
+    <string name="status_wishlist">Chcę zagrać</string>
     <string name="filter_all">Wszystkie</string>
 
     <string name="collection_title">Kolekcja</string>
     <string name="collection_local">Zapisane na tym telefonie.</string>
-    <string name="collection_empty">Półka jest pusta. Otwórz grę i ustaw status: Gram, Ukończone, Backlog, Porzucone albo Lista życzeń.</string>
+    <string name="collection_empty">Półka jest pusta. Otwórz grę i ustaw status: Gram teraz, Ukończone albo Chcę zagrać.</string>
     <string name="collection_empty_filter">Brak gier w tej grupie.</string>
     <string name="go_discover">Przejdź do odkrywania</string>
 
@@ -79,12 +79,25 @@
     <string name="deals_title">Okazje</string>
     <string name="deals_free">Darmowe</string>
     <string name="deals_cuts">Duże obniżki</string>
-    <string name="deals_wishlist">Ceny listy życzeń</string>
-    <string name="deals_wishlist_empty">Dodaj gry ze statusem Lista życzeń, a tutaj pojawią się ich najniższe ceny.</string>
+    <string name="deals_wishlist">Ceny listy „Chcę zagrać”</string>
+    <string name="deals_wishlist_empty">Dodaj gry ze statusem Chcę zagrać, a tutaj pojawią się ich najniższe ceny.</string>
     <string name="deals_note">Duże obniżki i darmowe gry z CheapShark (sklepy PC, USD). Powiadomienia push nie są jeszcze włączone. Link otwiera przekierowanie CheapShark.</string>
     <string name="deals_empty">Brak okazji do pokazania.</string>
     <string name="no_offer">Brak oferty</string>
 
+    <string name="lists_title">Listy</string>
+    <string name="lists_defaults">Domyślne</string>
+    <string name="lists_custom">Twoje listy</string>
+    <string name="lists_custom_empty">Załóż listę pod własne tematy, na przykład „Koopy z ekipą”.</string>
+    <string name="lists_custom_new">Nowa lista</string>
+    <string name="lists_custom_hint">Nazwa listy</string>
+    <string name="default_list_empty">Gry z tym statusem pojawiają się tutaj, gdy ustawisz go na stronie gry.</string>
+    <string name="custom_list_empty">Ta lista jest pusta. Dodaj gry, które już masz w kolekcji.</string>
+    <string name="on_list">Na liście</string>
+    <string name="your_lists">Twoje listy</string>
+    <string name="no_custom_lists">Własną listę utworzysz w zakładce Listy.</string>
+    <string name="delete_custom_title">Usunąć listę?</string>
+    <string name="delete_custom_body">Ta lista zniknie z urządzenia. Gry zostaną w kolekcji.</string>
     <string name="tiers_title">Tierlisty</string>
     <string name="tiers_empty">Nie masz jeszcze tierlisty. Ułóż własny ranking gier z kolekcji.</string>
     <string name="tiers_new">Nowa tierlista</string>
@@ -106,7 +119,7 @@
     <string name="profile_subtitle">Kolekcja jest zapisana tylko na tym urządzeniu.</string>
     <string name="profile_reviews">Opinie</string>
     <string name="profile_avg">Średnia ocena</string>
-    <string name="profile_lists">Tierlisty</string>
+    <string name="profile_lists">Listy</string>
     <string name="profile_recent">Ostatnia aktywność</string>
     <string name="profile_no_recent">Brak aktywności.</string>
     <string name="friends_title">Znajomi</string>

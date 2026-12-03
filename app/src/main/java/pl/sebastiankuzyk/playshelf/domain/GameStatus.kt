@@ -44,3 +44,7 @@ sealed interface Outcome<out T> {
 object Tiers {
     val order = listOf("S", "A", "B", "C", "D", "F")
 }
+
+object DefaultLists {
+    val order = listOf(GameStatus.PLAYING, GameStatus.COMPLETED, GameStatus.WISHLIST)
+}

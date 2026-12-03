@@ -13,33 +13,6 @@ import pl.sebastiankuzyk.playshelf.data.repository.TierRepository
 import pl.sebastiankuzyk.playshelf.domain.LibraryEntry
 import pl.sebastiankuzyk.playshelf.domain.TierListSummary
 
-class TierListsViewModel(
-    private val userId: Long,
-    private val tiers: TierRepository
-) : ViewModel() {
-    val lists: StateFlow<List<TierListSummary>> = tiers.observeLists(userId)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
-    fun create(name: String, onCreated: (Long) -> Unit) {
-        val trimmed = name.trim()
-        if (trimmed.isEmpty()) return
-        viewModelScope.launch {
-            val id = tiers.create(userId, trimmed)
-            onCreated(id)
-        }
-    }
-
-    companion object {
-        fun factory(container: AppContainer, userId: Long): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return TierListsViewModel(userId, container.tiers) as T
-                }
-            }
-    }
-}
-
 data class TierEditorUi(
     val list: TierListSummary? = null,
     val items: List<pl.sebastiankuzyk.playshelf.domain.TierPlacement> = emptyList(),

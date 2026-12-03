@@ -211,6 +211,36 @@ fun GameDetailScreen(
                     }
                 }
                 Text(
+                    stringResource(R.string.your_lists),
+                    color = ShelfColors.text,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp)
+                )
+                if (state.customLists.isEmpty()) {
+                    Text(
+                        stringResource(R.string.no_custom_lists),
+                        color = ShelfColors.muted,
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                } else {
+                    Row(
+                        Modifier
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        state.customLists.forEach { list ->
+                            ShelfChip(
+                                text = list.name,
+                                selected = list.id in state.listMembership,
+                                onClick = { viewModel.toggleList(list.id) }
+                            )
+                        }
+                    }
+                }
+                Text(
                     stringResource(R.string.your_review),
                     color = ShelfColors.text,
                     fontWeight = FontWeight.SemiBold,

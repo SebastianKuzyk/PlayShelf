@@ -61,7 +61,7 @@ fun ProfileScreen(
     } + listOf(
         stringResource(R.string.profile_reviews) to reviews.toString(),
         stringResource(R.string.profile_avg) to average,
-        stringResource(R.string.profile_lists) to state.tierLists.toString()
+        stringResource(R.string.profile_lists) to state.listCount.toString()
     )
 
     Column(

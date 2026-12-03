@@ -85,3 +85,42 @@ data class TierListWithCount(
     val createdAt: Long,
     val itemCount: Int
 )
+
+@Entity(
+    tableName = "custom_lists",
+    indices = [Index("userId")]
+)
+data class CustomListEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val userId: Long,
+    val name: String,
+    val createdAt: Long
+)
+
+@Entity(
+    tableName = "custom_list_items",
+    primaryKeys = ["listId", "gameId"],
+    foreignKeys = [
+        ForeignKey(
+            entity = CustomListEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["listId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [Index("listId")]
+)
+data class CustomListItemEntity(
+    val listId: Long,
+    val gameId: Long,
+    val title: String,
+    val coverUrl: String?,
+    val addedAt: Long
+)
+
+data class CustomListWithCount(
+    val id: Long,
+    val name: String,
+    val createdAt: Long,
+    val itemCount: Int
+)

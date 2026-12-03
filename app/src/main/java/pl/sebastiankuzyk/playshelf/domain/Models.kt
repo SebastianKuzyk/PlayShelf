@@ -105,6 +105,20 @@ data class TierPlacement(
     val tier: String
 )
 
+data class CustomListSummary(
+    val id: Long,
+    val name: String,
+    val createdAt: Long,
+    val itemCount: Int
+)
+
+data class CustomListItem(
+    val gameId: Long,
+    val title: String,
+    val coverUrl: String?,
+    val addedAt: Long
+)
+
 data class TitleCandidate(
     val id: String,
     val title: String

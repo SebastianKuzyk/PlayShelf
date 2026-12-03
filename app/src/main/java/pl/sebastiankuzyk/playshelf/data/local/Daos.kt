@@ -79,6 +79,57 @@ interface TierDao {
 }
 
 @Dao
+interface CustomListDao {
+    @Query(
+        """
+        SELECT custom_lists.id, custom_lists.name, custom_lists.createdAt,
+            (SELECT COUNT(*) FROM custom_list_items WHERE listId = custom_lists.id) AS itemCount
+        FROM custom_lists
+        WHERE custom_lists.userId = :userId
+        ORDER BY createdAt DESC
+        """
+    )
+    fun observeLists(userId: Long): Flow<List<CustomListWithCount>>
+
+    @Query(
+        """
+        SELECT custom_lists.id, custom_lists.name, custom_lists.createdAt,
+            (SELECT COUNT(*) FROM custom_list_items WHERE listId = custom_lists.id) AS itemCount
+        FROM custom_lists
+        WHERE custom_lists.id = :id AND custom_lists.userId = :userId
+        """
+    )
+    fun observeList(id: Long, userId: Long): Flow<CustomListWithCount?>
+
+    @Query("SELECT * FROM custom_lists WHERE id = :id")
+    suspend fun getList(id: Long): CustomListEntity?
+
+    @Query("SELECT * FROM custom_list_items WHERE listId = :id ORDER BY addedAt DESC")
+    fun observeItems(id: Long): Flow<List<CustomListItemEntity>>
+
+    @Query(
+        """
+        SELECT custom_lists.id FROM custom_lists
+        INNER JOIN custom_list_items ON custom_list_items.listId = custom_lists.id
+        WHERE custom_lists.userId = :userId AND custom_list_items.gameId = :gameId
+        """
+    )
+    fun observeMembership(userId: Long, gameId: Long): Flow<List<Long>>
+
+    @Insert
+    suspend fun insertList(list: CustomListEntity): Long
+
+    @Query("DELETE FROM custom_lists WHERE id = :id AND userId = :userId")
+    suspend fun deleteList(id: Long, userId: Long)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertItem(item: CustomListItemEntity)
+
+    @Query("DELETE FROM custom_list_items WHERE listId = :listId AND gameId = :gameId")
+    suspend fun deleteItem(listId: Long, gameId: Long)
+}
+
+@Dao
 interface PriceDao {
     @Insert
     suspend fun insert(snapshot: PriceSnapshotEntity)
