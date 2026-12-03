@@ -10,6 +10,7 @@ import pl.sebastiankuzyk.playshelf.data.local.TierListEntity
 import pl.sebastiankuzyk.playshelf.data.remote.CheapDealDto
 import pl.sebastiankuzyk.playshelf.data.remote.CheapSharkApi
 import pl.sebastiankuzyk.playshelf.data.runLoad
+import pl.sebastiankuzyk.playshelf.domain.CommunityTier
 import pl.sebastiankuzyk.playshelf.domain.DealItem
 import pl.sebastiankuzyk.playshelf.domain.LibraryEntry
 import pl.sebastiankuzyk.playshelf.domain.Outcome
@@ -65,6 +66,29 @@ class TierRepository(private val dao: TierDao) {
 
     suspend fun removeItem(listId: Long, gameId: Long) {
         dao.deleteItem(listId, gameId)
+    }
+
+    fun observeCommunity(): Flow<List<CommunityTier>> = dao.observeCommunity().map { rows ->
+        rows.map {
+            CommunityTier(
+                id = it.id,
+                name = it.name,
+                authorId = it.userId,
+                authorName = it.authorName,
+                createdAt = it.createdAt,
+                itemCount = it.itemCount
+            )
+        }
+    }
+
+    suspend fun copy(userId: Long, sourceId: Long): Long? {
+        val source = dao.getList(sourceId) ?: return null
+        val name = source.name.trim().ifBlank { return null }
+        val id = create(userId, name)
+        dao.items(sourceId).forEach { item ->
+            dao.upsertItem(item.copy(tierListId = id))
+        }
+        return id
     }
 }
 

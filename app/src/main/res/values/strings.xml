@@ -167,6 +167,29 @@
 
     <string name="pulpit_games">Gry</string>
     <string name="pulpit_offers">Gorące oferty</string>
+    <string name="pulpit_media">Media</string>
+    <string name="media_note">Opinie i tierlisty graczy z kont na tym telefonie.</string>
+    <string name="media_opinions">Opinie</string>
+    <string name="media_opinions_empty">Jeszcze nie ma opinii. Dokończ grę i dopisz kilka słów w Historii.</string>
+    <string name="media_score">%1$d/10</string>
+    <string name="media_comment_hint">Napisz komentarz</string>
+    <string name="media_reply_hint">Odpowiedź dla %1$s</string>
+    <string name="media_reply">Odpowiedz</string>
+    <string name="media_send">Wyślij</string>
+    <string name="media_tiers">Tierlisty</string>
+    <string name="media_tiers_empty">Nikt nie ułożył jeszcze tierlisty.</string>
+    <string name="media_tier_by">%1$s · %2$s</string>
+    <string name="media_edit_tier">Edytuj</string>
+    <string name="media_copy_tier">Ułóż</string>
+    <string name="cd_like">Polub opinię</string>
+    <string name="cd_unlike">Cofnij polubienie</string>
+    <string name="cd_comments">Komentarze</string>
+    <plurals name="media_games">
+        <item quantity="one">%d gra</item>
+        <item quantity="few">%d gry</item>
+        <item quantity="many">%d gier</item>
+        <item quantity="other">%d gier</item>
+    </plurals>
     <string name="pulpit_playing">Gram teraz</string>
     <string name="pulpit_wishlist">Do zagrania</string>
     <string name="pulpit_playing_empty">Nie grasz teraz w nic. Ustaw status Gram teraz na stronie gry.</string>

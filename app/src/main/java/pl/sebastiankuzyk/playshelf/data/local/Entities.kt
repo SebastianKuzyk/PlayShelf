@@ -42,6 +42,32 @@ data class LibraryEntryEntity(
 )
 
 @Entity(
+    tableName = "review_likes",
+    primaryKeys = ["likerId", "authorId", "gameId"],
+    indices = [Index(value = ["authorId", "gameId"])]
+)
+data class ReviewLikeEntity(
+    val likerId: Long,
+    val authorId: Long,
+    val gameId: Long,
+    val createdAt: Long
+)
+
+@Entity(
+    tableName = "review_comments",
+    indices = [Index(value = ["authorId", "gameId"])]
+)
+data class ReviewCommentEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val authorId: Long,
+    val gameId: Long,
+    val userId: Long,
+    val parentId: Long? = null,
+    val body: String,
+    val createdAt: Long
+)
+
+@Entity(
     tableName = "tier_lists",
     indices = [Index("userId")]
 )
@@ -128,5 +154,39 @@ data class CustomListWithCount(
     val id: Long,
     val name: String,
     val createdAt: Long,
+    val itemCount: Int
+)
+
+data class OpinionRow(
+    val authorId: Long,
+    val authorName: String,
+    val gameId: Long,
+    val title: String,
+    val coverUrl: String?,
+    val userRating: Int?,
+    val review: String?,
+    val updatedAt: Long,
+    val likeCount: Int,
+    val liked: Int,
+    val commentCount: Int
+)
+
+data class CommentRow(
+    val id: Long,
+    val authorId: Long,
+    val gameId: Long,
+    val userId: Long,
+    val parentId: Long?,
+    val body: String,
+    val createdAt: Long,
+    val userName: String
+)
+
+data class CommunityTierRow(
+    val id: Long,
+    val name: String,
+    val createdAt: Long,
+    val userId: Long,
+    val authorName: String,
     val itemCount: Int
 )

@@ -15,9 +15,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         TierItemEntity::class,
         PriceSnapshotEntity::class,
         CustomListEntity::class,
-        CustomListItemEntity::class
+        CustomListItemEntity::class,
+        ReviewLikeEntity::class,
+        ReviewCommentEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class PlayShelfDatabase : RoomDatabase() {
@@ -26,6 +28,7 @@ abstract class PlayShelfDatabase : RoomDatabase() {
     abstract fun tierDao(): TierDao
     abstract fun priceDao(): PriceDao
     abstract fun customListDao(): CustomListDao
+    abstract fun mediaDao(): MediaDao
 
     companion object {
         private val MIGRATION_2_3 = object : Migration(2, 3) {
@@ -88,12 +91,47 @@ abstract class PlayShelfDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `review_likes` (
+                        `likerId` INTEGER NOT NULL,
+                        `authorId` INTEGER NOT NULL,
+                        `gameId` INTEGER NOT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`likerId`, `authorId`, `gameId`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_review_likes_authorId_gameId` ON `review_likes` (`authorId`, `gameId`)"
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `review_comments` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `authorId` INTEGER NOT NULL,
+                        `gameId` INTEGER NOT NULL,
+                        `userId` INTEGER NOT NULL,
+                        `parentId` INTEGER,
+                        `body` TEXT NOT NULL,
+                        `createdAt` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_review_comments_authorId_gameId` ON `review_comments` (`authorId`, `gameId`)"
+                )
+            }
+        }
+
         fun create(context: Context): PlayShelfDatabase {
             return Room.databaseBuilder(
                 context.applicationContext,
                 PlayShelfDatabase::class.java,
                 "playshelf.db"
-            ).addMigrations(MIGRATION_2_3, MIGRATION_3_4).fallbackToDestructiveMigration().build()
+            ).addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).fallbackToDestructiveMigration().build()
         }
     }
 }

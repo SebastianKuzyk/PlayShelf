@@ -65,6 +65,21 @@ interface TierDao {
     @Query("SELECT * FROM tier_items WHERE tierListId = :id")
     fun observeItems(id: Long): Flow<List<TierItemEntity>>
 
+    @Query("SELECT * FROM tier_items WHERE tierListId = :id")
+    suspend fun items(id: Long): List<TierItemEntity>
+
+    @Query(
+        """
+        SELECT tier_lists.id, tier_lists.name, tier_lists.createdAt, tier_lists.userId,
+            users.displayName AS authorName,
+            (SELECT COUNT(*) FROM tier_items WHERE tierListId = tier_lists.id) AS itemCount
+        FROM tier_lists
+        INNER JOIN users ON users.id = tier_lists.userId
+        ORDER BY tier_lists.createdAt DESC
+        """
+    )
+    fun observeCommunity(): Flow<List<CommunityTierRow>>
+
     @Insert
     suspend fun insertList(list: TierListEntity): Long
 
@@ -127,6 +142,65 @@ interface CustomListDao {
 
     @Query("DELETE FROM custom_list_items WHERE listId = :listId AND gameId = :gameId")
     suspend fun deleteItem(listId: Long, gameId: Long)
+}
+
+@Dao
+interface MediaDao {
+    @Query(
+        """
+        SELECT library_entries.userId AS authorId,
+            users.displayName AS authorName,
+            library_entries.gameId AS gameId,
+            library_entries.title AS title,
+            library_entries.coverUrl AS coverUrl,
+            library_entries.userRating AS userRating,
+            library_entries.review AS review,
+            library_entries.updatedAt AS updatedAt,
+            (SELECT COUNT(*) FROM review_likes
+                WHERE authorId = library_entries.userId AND gameId = library_entries.gameId) AS likeCount,
+            (SELECT COUNT(*) FROM review_likes
+                WHERE likerId = :viewerId AND authorId = library_entries.userId
+                AND gameId = library_entries.gameId) AS liked,
+            (SELECT COUNT(*) FROM review_comments
+                WHERE authorId = library_entries.userId AND gameId = library_entries.gameId) AS commentCount
+        FROM library_entries
+        INNER JOIN users ON users.id = library_entries.userId
+        WHERE (library_entries.review IS NOT NULL AND length(trim(library_entries.review)) > 0)
+            OR library_entries.userRating IS NOT NULL
+        ORDER BY likeCount DESC, library_entries.updatedAt DESC
+        """
+    )
+    fun observeOpinions(viewerId: Long): Flow<List<OpinionRow>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertLike(like: ReviewLikeEntity)
+
+    @Query(
+        """
+        DELETE FROM review_likes
+        WHERE likerId = :likerId AND authorId = :authorId AND gameId = :gameId
+        """
+    )
+    suspend fun deleteLike(likerId: Long, authorId: Long, gameId: Long)
+
+    @Query(
+        """
+        SELECT review_comments.id, review_comments.authorId, review_comments.gameId,
+            review_comments.userId, review_comments.parentId, review_comments.body,
+            review_comments.createdAt, users.displayName AS userName
+        FROM review_comments
+        INNER JOIN users ON users.id = review_comments.userId
+        WHERE review_comments.authorId = :authorId AND review_comments.gameId = :gameId
+        ORDER BY review_comments.createdAt ASC
+        """
+    )
+    fun observeComments(authorId: Long, gameId: Long): Flow<List<CommentRow>>
+
+    @Query("SELECT * FROM review_comments WHERE id = :id")
+    suspend fun getComment(id: Long): ReviewCommentEntity?
+
+    @Insert
+    suspend fun insertComment(comment: ReviewCommentEntity): Long
 }
 
 @Dao
