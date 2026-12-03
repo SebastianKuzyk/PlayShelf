@@ -26,6 +26,10 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -145,7 +149,8 @@ fun GamePosterCard(
     width: Dp? = 118.dp,
     subtitle: String? = null,
     badge: String? = null,
-    badgeColor: Color = ShelfColors.accent
+    badgeColor: Color = ShelfColors.accent,
+    fallbackUrl: String? = null
 ) {
     val widthMod = if (width != null) Modifier.width(width) else Modifier.fillMaxWidth()
     Column(
@@ -159,7 +164,12 @@ fun GamePosterCard(
                 .aspectRatio(2f / 3f)
                 .clip(RoundedCornerShape(8.dp))
         ) {
-            PosterFill(title = title, coverUrl = coverUrl, modifier = Modifier.fillMaxSize())
+            PosterFill(
+                title = title,
+                coverUrl = coverUrl,
+                fallbackUrl = fallbackUrl,
+                modifier = Modifier.fillMaxSize()
+            )
             if (badge != null) {
                 Text(
                     text = badge,
@@ -198,8 +208,14 @@ fun GamePosterCard(
 }
 
 @Composable
-fun PosterFill(title: String, coverUrl: String?, modifier: Modifier = Modifier) {
+fun PosterFill(
+    title: String,
+    coverUrl: String?,
+    modifier: Modifier = Modifier,
+    fallbackUrl: String? = null
+) {
     val description = stringResource(R.string.cd_poster, title)
+    var current by remember(coverUrl, fallbackUrl) { mutableStateOf(coverUrl) }
     Box(modifier) {
         Box(
             modifier = Modifier
@@ -214,12 +230,16 @@ fun PosterFill(title: String, coverUrl: String?, modifier: Modifier = Modifier) 
                 fontSize = 28.sp
             )
         }
-        if (!coverUrl.isNullOrBlank()) {
+        if (!current.isNullOrBlank()) {
             AsyncImage(
-                model = coverUrl,
+                model = current,
                 contentDescription = description,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
+                onError = {
+                    val next = fallbackUrl
+                    if (!next.isNullOrBlank() && current != next) current = next
+                }
             )
         }
     }
@@ -296,6 +316,7 @@ fun PosterRow(
             GamePosterCard(
                 title = game.title,
                 coverUrl = game.coverUrl,
+                fallbackUrl = game.fallbackUrl,
                 subtitle = game.subtitle,
                 badge = game.badge,
                 badgeColor = game.badgeColor,
@@ -309,6 +330,7 @@ data class PosterItem(
     val id: Long,
     val title: String,
     val coverUrl: String?,
+    val fallbackUrl: String? = null,
     val subtitle: String? = null,
     val badge: String? = null,
     val badgeColor: Color = ShelfColors.accent

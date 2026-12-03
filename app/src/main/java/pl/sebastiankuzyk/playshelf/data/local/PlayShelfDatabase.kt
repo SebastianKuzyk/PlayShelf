@@ -7,15 +7,17 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [
+        UserEntity::class,
         LibraryEntryEntity::class,
         TierListEntity::class,
         TierItemEntity::class,
         PriceSnapshotEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class PlayShelfDatabase : RoomDatabase() {
+    abstract fun userDao(): UserDao
     abstract fun libraryDao(): LibraryDao
     abstract fun tierDao(): TierDao
     abstract fun priceDao(): PriceDao
@@ -26,7 +28,7 @@ abstract class PlayShelfDatabase : RoomDatabase() {
                 context.applicationContext,
                 PlayShelfDatabase::class.java,
                 "playshelf.db"
-            ).build()
+            ).fallbackToDestructiveMigration().build()
         }
     }
 }

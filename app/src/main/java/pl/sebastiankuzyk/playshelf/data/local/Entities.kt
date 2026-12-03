@@ -5,9 +5,27 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "library_entries")
+@Entity(
+    tableName = "users",
+    indices = [Index(value = ["email"], unique = true)]
+)
+data class UserEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val email: String,
+    val displayName: String,
+    val passwordHash: String,
+    val passwordSalt: String,
+    val createdAt: Long
+)
+
+@Entity(
+    tableName = "library_entries",
+    primaryKeys = ["userId", "gameId"],
+    indices = [Index("userId")]
+)
 data class LibraryEntryEntity(
-    @PrimaryKey val gameId: Long,
+    val userId: Long,
+    val gameId: Long,
     val title: String,
     val coverUrl: String?,
     val status: String,
@@ -17,9 +35,13 @@ data class LibraryEntryEntity(
     val updatedAt: Long
 )
 
-@Entity(tableName = "tier_lists")
+@Entity(
+    tableName = "tier_lists",
+    indices = [Index("userId")]
+)
 data class TierListEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val userId: Long,
     val name: String,
     val createdAt: Long
 )

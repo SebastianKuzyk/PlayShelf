@@ -39,6 +39,7 @@ data class DealsUi(
 
 class DealsViewModel(
     private val deals: DealRepository,
+    private val userId: Long,
     library: LibraryRepository
 ) : ViewModel() {
     private val _ui = MutableStateFlow(DealsUi())
@@ -49,7 +50,7 @@ class DealsViewModel(
     init {
         refreshDeals()
         viewModelScope.launch {
-            library.observeAll()
+            library.observeAll(userId)
                 .map { entries -> entries.filter { it.status == GameStatus.WISHLIST }.take(8) }
                 .distinctUntilChanged { left, right ->
                     left.map { it.gameId to it.title } == right.map { it.gameId to it.title }
@@ -103,11 +104,12 @@ class DealsViewModel(
     }
 
     companion object {
-        fun factory(container: AppContainer): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                return DealsViewModel(container.deals, container.library) as T
+        fun factory(container: AppContainer, userId: Long): ViewModelProvider.Factory =
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    return DealsViewModel(container.deals, userId, container.library) as T
+                }
             }
-        }
     }
 }

@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,7 +46,11 @@ fun ProfileScreen(
     container: AppContainer,
     onOpenGame: (Long) -> Unit
 ) {
-    val viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.factory(container))
+    val userId = container.auth.currentUserId()
+    val viewModel: ProfileViewModel = viewModel(
+        key = "profile-$userId",
+        factory = ProfileViewModel.factory(container, userId)
+    )
     val state by viewModel.ui.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val ratings = state.entries.mapNotNull { it.userRating }
@@ -100,10 +106,24 @@ fun ProfileScreen(
             }
         }
         InfoCard(
-            title = if (state.hasRawgKey) stringResource(R.string.key_on) else stringResource(R.string.key_off),
-            body = if (state.hasRawgKey) stringResource(R.string.attribution_rawg) else stringResource(R.string.key_missing_body),
+            title = state.displayName.ifBlank { stringResource(R.string.profile_account) },
+            body = state.email.ifBlank { stringResource(R.string.profile_subtitle) },
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
         )
+        Button(
+            onClick = viewModel::logout,
+            modifier = Modifier
+                .padding(horizontal = 16.dp)
+                .fillMaxWidth()
+                .height(48.dp),
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = ShelfColors.surfaceHigh,
+                contentColor = ShelfColors.text
+            )
+        ) {
+            Text(stringResource(R.string.logout), fontWeight = FontWeight.SemiBold)
+        }
         InfoCard(
             title = stringResource(R.string.friends_title),
             body = stringResource(R.string.friends_body),
@@ -134,8 +154,8 @@ fun ProfileScreen(
             }
         }
         Row(Modifier.padding(horizontal = 4.dp, vertical = 8.dp)) {
-            TextButton(onClick = { context.openUrl(CheapSharkLinks.RAWG) }) {
-                Text(stringResource(R.string.attribution_rawg), color = ShelfColors.muted)
+            TextButton(onClick = { context.openUrl(CheapSharkLinks.STEAM) }) {
+                Text(stringResource(R.string.attribution_steam), color = ShelfColors.muted)
             }
             TextButton(onClick = { context.openUrl(CheapSharkLinks.HOME) }) {
                 Text(stringResource(R.string.attribution_cheap), color = ShelfColors.muted)

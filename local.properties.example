@@ -2,6 +2,5 @@
 # Android Studio dopisuje sdk.dir samo po otwarciu projektu.
 # sdk.dir=/ścieżka/do/Android/Sdk
 
-# Klucz z https://rawg.io/apidocs — sama wartość, bez cudzysłowów.
-# Zostaw puste, jeśli jeszcze go nie masz. Aplikacja i tak się buduje.
-RAWG_API_KEY=
+# Katalog i okładki idą ze Steam i nie potrzebują klucza.
+# RAWG_API_KEY nie jest już używane.

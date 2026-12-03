@@ -1,6 +1,7 @@
 package pl.sebastiankuzyk.playshelf
 
 import android.app.Application
+import pl.sebastiankuzyk.playshelf.data.auth.AuthRepository
 import pl.sebastiankuzyk.playshelf.data.local.PlayShelfDatabase
 import pl.sebastiankuzyk.playshelf.data.remote.Network
 import pl.sebastiankuzyk.playshelf.data.repository.DealRepository
@@ -22,7 +23,8 @@ class AppContainer(application: Application) {
     private val database = PlayShelfDatabase.create(application)
     private val http = Network.client(application)
 
-    val games = GameRepository(Network.rawg(http), BuildConfig.RAWG_API_KEY)
+    val auth = AuthRepository(database.userDao(), application)
+    val games = GameRepository(Network.steam(http))
     val library = LibraryRepository(database.libraryDao())
     val tiers = TierRepository(database.tierDao())
     val deals = DealRepository(Network.cheapShark(http), database.priceDao())

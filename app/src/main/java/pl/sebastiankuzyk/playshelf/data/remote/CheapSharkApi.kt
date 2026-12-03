@@ -29,7 +29,11 @@ interface CheapSharkApi {
 
 object CheapSharkLinks {
     const val HOME = "https://www.cheapshark.com"
-    const val RAWG = "https://rawg.io"
+    const val STEAM = "https://store.steampowered.com"
 
     fun redirect(dealId: String): String = "https://www.cheapshark.com/redirect?dealID=$dealId"
+
+    fun steamApp(appId: Long): String {
+        return if (appId > 0) "https://store.steampowered.com/app/$appId" else STEAM
+    }
 }

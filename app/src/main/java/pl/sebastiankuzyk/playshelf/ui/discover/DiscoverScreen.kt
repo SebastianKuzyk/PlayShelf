@@ -36,16 +36,14 @@ import pl.sebastiankuzyk.playshelf.R
 import pl.sebastiankuzyk.playshelf.data.remote.CheapSharkLinks
 import pl.sebastiankuzyk.playshelf.domain.CatalogShelf
 import pl.sebastiankuzyk.playshelf.domain.releaseYear
+import pl.sebastiankuzyk.playshelf.domain.steamCovers
 import pl.sebastiankuzyk.playshelf.ui.components.CenteredProgress
-import pl.sebastiankuzyk.playshelf.ui.components.EmptyHint
-import pl.sebastiankuzyk.playshelf.ui.components.InfoCard
 import pl.sebastiankuzyk.playshelf.ui.components.PosterItem
 import pl.sebastiankuzyk.playshelf.ui.components.PosterRow
 import pl.sebastiankuzyk.playshelf.ui.components.SectionHeader
 import pl.sebastiankuzyk.playshelf.ui.components.Wordmark
 import pl.sebastiankuzyk.playshelf.ui.components.color
 import pl.sebastiankuzyk.playshelf.ui.components.label
-import pl.sebastiankuzyk.playshelf.ui.components.loadErrorText
 import pl.sebastiankuzyk.playshelf.ui.components.openUrl
 import pl.sebastiankuzyk.playshelf.ui.theme.ShelfColors
 
@@ -55,7 +53,11 @@ fun DiscoverScreen(
     onSearch: () -> Unit,
     onOpenGame: (Long) -> Unit
 ) {
-    val viewModel: DiscoverViewModel = viewModel(factory = DiscoverViewModel.factory(container))
+    val userId = container.auth.currentUserId()
+    val viewModel: DiscoverViewModel = viewModel(
+        key = "discover-$userId",
+        factory = DiscoverViewModel.factory(container, userId)
+    )
     val state by viewModel.ui.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
@@ -78,23 +80,18 @@ fun DiscoverScreen(
             }
         }
         SearchField(onClick = onSearch, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-        if (state.keyMissing) {
-            InfoCard(
-                title = stringResource(R.string.key_missing_title),
-                body = stringResource(R.string.key_missing_body),
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-            )
-        }
         if (state.playing.isNotEmpty()) {
             Spacer(Modifier.height(12.dp))
             SectionHeader(stringResource(R.string.row_playing))
             Spacer(Modifier.height(8.dp))
             PosterRow(
                 games = state.playing.map { entry ->
+                    val (cover, fallback) = steamCovers(entry.gameId, entry.coverUrl)
                     PosterItem(
                         id = entry.gameId,
                         title = entry.title,
-                        coverUrl = entry.coverUrl,
+                        coverUrl = cover,
+                        fallbackUrl = fallback,
                         badge = entry.status.label(),
                         badgeColor = entry.status.color()
                     )
@@ -104,12 +101,6 @@ fun DiscoverScreen(
         }
         when {
             state.loading -> CenteredProgress()
-            state.error != null -> EmptyHint(
-                title = stringResource(R.string.catalog_failed),
-                body = loadErrorText(state.error!!),
-                action = stringResource(R.string.retry),
-                onAction = viewModel::refresh
-            )
             else -> {
                 state.rows.forEach { row ->
                     Spacer(Modifier.height(16.dp))
@@ -117,10 +108,12 @@ fun DiscoverScreen(
                     Spacer(Modifier.height(8.dp))
                     PosterRow(
                         games = row.games.map { game ->
+                            val (cover, fallback) = steamCovers(game.id, game.coverUrl)
                             PosterItem(
                                 id = game.id,
                                 title = game.title,
-                                coverUrl = game.coverUrl,
+                                coverUrl = cover,
+                                fallbackUrl = fallback,
                                 subtitle = releaseYear(game.released)
                             )
                         },
@@ -139,8 +132,8 @@ fun DiscoverScreen(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
         }
-        TextButton(onClick = { context.openUrl(CheapSharkLinks.RAWG) }) {
-            Text(stringResource(R.string.attribution_rawg), color = ShelfColors.muted)
+        TextButton(onClick = { context.openUrl(CheapSharkLinks.STEAM) }) {
+            Text(stringResource(R.string.attribution_steam), color = ShelfColors.muted)
         }
     }
 }
@@ -174,5 +167,6 @@ private fun CatalogShelf.title(): String = stringResource(
         CatalogShelf.TopRated -> R.string.row_top
         CatalogShelf.Fresh -> R.string.row_new
         CatalogShelf.Upcoming -> R.string.row_upcoming
+        CatalogShelf.Sale -> R.string.row_sale
     }
 )

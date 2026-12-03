@@ -17,7 +17,8 @@ enum class CatalogShelf {
     Popular,
     TopRated,
     Fresh,
-    Upcoming
+    Upcoming,
+    Sale
 }
 
 enum class LoadError {

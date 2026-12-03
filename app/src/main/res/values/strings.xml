@@ -11,19 +11,20 @@
     <string name="search_hint">Szukaj gry…</string>
     <string name="search_title">Szukaj</string>
     <string name="search_prompt">Wpisz co najmniej 2 znaki.</string>
-    <string name="search_sample_note">Bez klucza RAWG szukam tylko w przykładowym katalogu.</string>
+    <string name="search_sample_note">Szukam w sklepie Steam.</string>
     <string name="search_empty">Nic nie pasuje do tego tytułu.</string>
 
     <string name="key_missing_title">Katalog RAWG czeka na klucz</string>
     <string name="key_missing_body">Dodaj RAWG_API_KEY do pliku local.properties i przebuduj aplikację. Bez klucza zostaje przykładowa półka, kolekcja, tierlisty i ceny z CheapShark.</string>
     <string name="sample_row">Przykładowy katalog</string>
-    <string name="sample_footer">Przykładowe tytuły są wbudowane, żeby dało się ułożyć półkę bez klucza. Okładki i opisy z RAWG dojdą po dodaniu RAWG_API_KEY.</string>
+    <string name="sample_footer">To zapasowa półka. Gdy Steam odpowie, zobaczysz aktualny sklep z okładkami.</string>
 
     <string name="row_playing">Gram teraz</string>
     <string name="row_popular">Popularne</string>
     <string name="row_top">Najwyżej oceniane</string>
     <string name="row_new">Nowości</string>
     <string name="row_upcoming">Nadchodzące</string>
+    <string name="row_sale">Wyprzedaż na Steam</string>
 
     <string name="retry">Spróbuj ponownie</string>
     <string name="refresh">Odśwież</string>
@@ -109,10 +110,30 @@
     <string name="profile_recent">Ostatnia aktywność</string>
     <string name="profile_no_recent">Brak aktywności.</string>
     <string name="friends_title">Znajomi</string>
-    <string name="friends_body">Podgląd bibliotek innych graczy nie jest jeszcze zrobiony. Potrzebuje kont i serwera, a tej wersji nie ma.</string>
+    <string name="friends_body">Konto jest zapisane na tym telefonie. Podgląd bibliotek innych graczy nadal potrzebuje serwera.</string>
     <string name="key_on">Katalog RAWG jest podłączony.</string>
     <string name="key_off">Katalog RAWG jest wyłączony, dopóki nie dodasz klucza.</string>
     <string name="attribution_rawg">Dane gier: RAWG</string>
+    <string name="attribution_steam">Okładki i opisy: Steam</string>
+    <string name="profile_account">Konto</string>
+    <string name="logout">Wyloguj</string>
+    <string name="login_title">Zaloguj się</string>
+    <string name="login_subtitle">Półka jest Twoja. Hasło zostaje na tym telefonie.</string>
+    <string name="login_email">E-mail</string>
+    <string name="login_password">Hasło</string>
+    <string name="login_submit">Zaloguj</string>
+    <string name="login_go_register">Nie masz konta? Załóż je</string>
+    <string name="register_title">Załóż konto</string>
+    <string name="register_name">Imię albo nick</string>
+    <string name="register_password_again">Powtórz hasło</string>
+    <string name="register_submit">Utwórz konto</string>
+    <string name="register_go_login">Masz już konto? Zaloguj się</string>
+    <string name="auth_error_email">Podaj poprawny e-mail.</string>
+    <string name="auth_error_password">Hasło musi mieć co najmniej 8 znaków.</string>
+    <string name="auth_error_mismatch">Hasła się nie zgadzają.</string>
+    <string name="auth_error_name">Podaj imię albo nick, do 40 znaków.</string>
+    <string name="auth_error_taken">Ten e-mail jest już zajęty.</string>
+    <string name="auth_error_credentials">Zły e-mail albo hasło.</string>
     <string name="attribution_cheap">Ceny: CheapShark</string>
     <string name="year_unknown">Data nieznana</string>
 

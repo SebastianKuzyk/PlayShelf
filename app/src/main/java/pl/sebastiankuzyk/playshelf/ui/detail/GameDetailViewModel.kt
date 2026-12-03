@@ -40,6 +40,7 @@ data class DetailUi(
 )
 
 class GameDetailViewModel(
+    private val userId: Long,
     private val gameId: Long,
     private val games: GameRepository,
     private val library: LibraryRepository,
@@ -50,7 +51,7 @@ class GameDetailViewModel(
 
     init {
         viewModelScope.launch {
-            library.observe(gameId).collect { entry ->
+            library.observe(userId, gameId).collect { entry ->
                 _ui.update { it.copy(entry = entry) }
             }
         }
@@ -65,10 +66,10 @@ class GameDetailViewModel(
     fun load() {
         viewModelScope.launch {
             _ui.update { it.copy(loadingGame = true, gameError = null) }
-            val saved = library.get(gameId)
+            val saved = library.get(userId, gameId)
             when (val result = games.details(gameId)) {
                 is Outcome.Ok -> {
-                    library.refreshMetadata(result.value.summary)
+                    library.refreshMetadata(userId, result.value.summary)
                     _ui.update {
                         it.copy(loadingGame = false, game = result.value, note = DetailNote.None, gameError = null)
                     }
@@ -95,19 +96,19 @@ class GameDetailViewModel(
     fun setStatus(status: GameStatus) {
         val game = _ui.value.game ?: return
         viewModelScope.launch {
-            library.setStatus(game.summary, status)
+            library.setStatus(userId, game.summary, status)
             _ui.update { it.copy(reviewSaved = false) }
         }
     }
 
     fun remove() {
-        viewModelScope.launch { library.remove(gameId) }
+        viewModelScope.launch { library.remove(userId, gameId) }
     }
 
     fun saveReview(rating: Int, text: String) {
         val game = _ui.value.game ?: return
         viewModelScope.launch {
-            library.saveReview(game.summary, rating.takeIf { it in 1..10 }, text)
+            library.saveReview(userId, game.summary, rating.takeIf { it in 1..10 }, text)
             _ui.update { it.copy(reviewSaved = true) }
         }
     }
@@ -127,11 +128,17 @@ class GameDetailViewModel(
     }
 
     companion object {
-        fun factory(container: AppContainer, gameId: Long): ViewModelProvider.Factory =
+        fun factory(container: AppContainer, userId: Long, gameId: Long): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return GameDetailViewModel(gameId, container.games, container.library, container.deals) as T
+                    return GameDetailViewModel(
+                        userId,
+                        gameId,
+                        container.games,
+                        container.library,
+                        container.deals
+                    ) as T
                 }
             }
     }
