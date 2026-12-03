@@ -41,8 +41,11 @@ import pl.sebastiankuzyk.playshelf.ui.discover.DiscoverScreen
 import pl.sebastiankuzyk.playshelf.ui.profile.ProfileScreen
 import pl.sebastiankuzyk.playshelf.ui.search.SearchScreen
 import pl.sebastiankuzyk.playshelf.ui.theme.ShelfColors
+import pl.sebastiankuzyk.playshelf.domain.GameStatus
+import pl.sebastiankuzyk.playshelf.ui.lists.CustomListScreen
+import pl.sebastiankuzyk.playshelf.ui.lists.DefaultListScreen
+import pl.sebastiankuzyk.playshelf.ui.lists.ListsScreen
 import pl.sebastiankuzyk.playshelf.ui.tiers.TierEditorScreen
-import pl.sebastiankuzyk.playshelf.ui.tiers.TierListsScreen
 
 private data class Tab(val route: String, val label: Int, val icon: ImageVector)
 
@@ -130,7 +133,12 @@ fun PlayShelfApp(container: AppContainer) {
                     DealsScreen(container = container, onOpenGame = { id -> nav.navigate("game/$id") })
                 }
                 composable("tiers") {
-                    TierListsScreen(container = container, onOpen = { id -> nav.navigate("tier/$id") })
+                    ListsScreen(
+                        container = container,
+                        onOpenDefault = { status -> nav.navigate("shelf/${status.storageKey}") },
+                        onOpenCustom = { id -> nav.navigate("custom/$id") },
+                        onOpenTier = { id -> nav.navigate("tier/$id") }
+                    )
                 }
                 composable("profile") {
                     ProfileScreen(container = container, onOpenGame = { id -> nav.navigate("game/$id") })
@@ -150,6 +158,34 @@ fun PlayShelfApp(container: AppContainer) {
                             onOpenGame = { next -> nav.navigate("game/$next") }
                         )
                     }
+                }
+                composable(
+                    route = "shelf/{status}",
+                    arguments = listOf(navArgument("status") { type = NavType.StringType })
+                ) { entry ->
+                    val status = GameStatus.fromKey(entry.arguments?.getString("status").orEmpty())
+                    if (status == null) {
+                        Box(Modifier.fillMaxSize())
+                    } else {
+                        DefaultListScreen(
+                            container = container,
+                            status = status,
+                            onBack = { nav.popBackStack() },
+                            onOpenGame = { id -> nav.navigate("game/$id") }
+                        )
+                    }
+                }
+                composable(
+                    route = "custom/{listId}",
+                    arguments = listOf(navArgument("listId") { type = NavType.LongType })
+                ) { entry ->
+                    val id = entry.arguments?.getLong("listId") ?: return@composable
+                    CustomListScreen(
+                        container = container,
+                        listId = id,
+                        onBack = { nav.popBackStack() },
+                        onOpenGame = { gameId -> nav.navigate("game/$gameId") }
+                    )
                 }
                 composable(
                     route = "tier/{listId}",

@@ -6,12 +6,15 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.sebastiankuzyk.playshelf.AppContainer
+import pl.sebastiankuzyk.playshelf.data.repository.CustomListRepository
 import pl.sebastiankuzyk.playshelf.data.repository.DealRepository
 import pl.sebastiankuzyk.playshelf.data.repository.GameRepository
 import pl.sebastiankuzyk.playshelf.data.repository.LibraryRepository
+import pl.sebastiankuzyk.playshelf.domain.CustomListSummary
 import pl.sebastiankuzyk.playshelf.data.toLoadError
 import pl.sebastiankuzyk.playshelf.domain.DetailNote
 import pl.sebastiankuzyk.playshelf.domain.GameDetails
@@ -36,7 +39,9 @@ data class DetailUi(
     val entry: LibraryEntry? = null,
     val priceState: PriceState = PriceState.Loading,
     val history: List<PriceSnapshot> = emptyList(),
-    val reviewSaved: Boolean = false
+    val reviewSaved: Boolean = false,
+    val customLists: List<CustomListSummary> = emptyList(),
+    val listMembership: Set<Long> = emptySet()
 )
 
 class GameDetailViewModel(
@@ -44,7 +49,8 @@ class GameDetailViewModel(
     private val gameId: Long,
     private val games: GameRepository,
     private val library: LibraryRepository,
-    private val deals: DealRepository
+    private val deals: DealRepository,
+    private val customLists: CustomListRepository
 ) : ViewModel() {
     private val _ui = MutableStateFlow(DetailUi())
     val ui: StateFlow<DetailUi> = _ui.asStateFlow()
@@ -60,7 +66,25 @@ class GameDetailViewModel(
                 _ui.update { it.copy(history = history) }
             }
         }
+        viewModelScope.launch {
+            combine(
+                customLists.observeLists(userId),
+                customLists.observeMembership(userId, gameId)
+            ) { lists, member -> lists to member }
+                .collect { (lists, member) ->
+                    _ui.update { it.copy(customLists = lists, listMembership = member) }
+                }
+        }
         load()
+    }
+
+    fun toggleList(listId: Long) {
+        val game = _ui.value.game ?: return
+        val onList = listId in _ui.value.listMembership
+        viewModelScope.launch {
+            if (onList) customLists.removeItem(userId, listId, gameId)
+            else customLists.add(userId, listId, game.summary)
+        }
     }
 
     fun load() {
@@ -137,7 +161,8 @@ class GameDetailViewModel(
                         gameId,
                         container.games,
                         container.library,
-                        container.deals
+                        container.deals,
+                        container.customLists
                     ) as T
                 }
             }

@@ -20,13 +20,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -51,105 +49,12 @@ import pl.sebastiankuzyk.playshelf.domain.LibraryEntry
 import pl.sebastiankuzyk.playshelf.domain.TierPlacement
 import pl.sebastiankuzyk.playshelf.domain.Tiers
 import pl.sebastiankuzyk.playshelf.domain.steamCovers
-import pl.sebastiankuzyk.playshelf.domain.formatWhen
-import pl.sebastiankuzyk.playshelf.domain.gamesLabel
 import pl.sebastiankuzyk.playshelf.ui.components.EmptyHint
 import pl.sebastiankuzyk.playshelf.ui.components.GamePosterCard
 import pl.sebastiankuzyk.playshelf.ui.components.PosterFill
 import pl.sebastiankuzyk.playshelf.ui.components.ShelfChip
 import pl.sebastiankuzyk.playshelf.ui.components.tierColors
 import pl.sebastiankuzyk.playshelf.ui.theme.ShelfColors
-
-@Composable
-fun TierListsScreen(
-    container: AppContainer,
-    onOpen: (Long) -> Unit
-) {
-    val userId = container.auth.currentUserId()
-    val viewModel: TierListsViewModel = viewModel(
-        key = "tiers-$userId",
-        factory = TierListsViewModel.factory(container, userId)
-    )
-    val lists by viewModel.lists.collectAsStateWithLifecycle()
-    var creating by remember { mutableStateOf(false) }
-    var name by remember { mutableStateOf("") }
-
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 4.dp, top = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                stringResource(R.string.tiers_title),
-                color = ShelfColors.text,
-                fontWeight = FontWeight.Black,
-                fontSize = 28.sp,
-                modifier = Modifier.weight(1f)
-            )
-            IconButton(onClick = { creating = true }) {
-                Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.tiers_new), tint = ShelfColors.text)
-            }
-        }
-        if (lists.isEmpty()) {
-            EmptyHint(
-                title = stringResource(R.string.tiers_title),
-                body = stringResource(R.string.tiers_empty),
-                action = stringResource(R.string.tiers_new),
-                onAction = { creating = true }
-            )
-        } else {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                lists.forEach { list ->
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onOpen(list.id) }
-                            .padding(horizontal = 16.dp, vertical = 12.dp)
-                    ) {
-                        Text(list.name, color = ShelfColors.text, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
-                        Text(
-                            "${gamesLabel(list.itemCount)} · ${formatWhen(list.createdAt)}",
-                            color = ShelfColors.muted,
-                            fontSize = 13.sp
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    if (creating) {
-        AlertDialog(
-            onDismissRequest = { creating = false },
-            containerColor = ShelfColors.surface,
-            title = { Text(stringResource(R.string.tiers_new), color = ShelfColors.text) },
-            text = {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    placeholder = { Text(stringResource(R.string.tiers_name_hint)) },
-                    singleLine = true
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.create(name) { id ->
-                        name = ""
-                        creating = false
-                        onOpen(id)
-                    }
-                }) { Text(stringResource(R.string.create), color = ShelfColors.accent) }
-            },
-            dismissButton = {
-                TextButton(onClick = { creating = false }) {
-                    Text(stringResource(R.string.cancel), color = ShelfColors.muted)
-                }
-            }
-        )
-    }
-}
 
 @Composable
 fun TierEditorScreen(
