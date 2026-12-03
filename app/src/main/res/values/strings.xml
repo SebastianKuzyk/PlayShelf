@@ -180,6 +180,7 @@
     <string name="pulpit_add_review">Dodaj opinię i ocenę</string>
     <string name="pulpit_reviewed">Wystawiono opinię</string>
     <string name="pulpit_recommendations">Rekomendacje</string>
+    <string name="recommend_percent">%1$d%% poleca</string>
     <string name="pulpit_premieres">Premiery</string>
     <string name="pulpit_catalog_empty">Nic tu teraz nie ma.</string>
     <string name="pulpit_offers_filter_note">Gatunek, rok i dostępność filtrują listy gier. Tutaj zostaje ocena.</string>

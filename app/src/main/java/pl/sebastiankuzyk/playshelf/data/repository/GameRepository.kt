@@ -15,6 +15,7 @@ import pl.sebastiankuzyk.playshelf.domain.GameSummary
 import pl.sebastiankuzyk.playshelf.domain.LoadError
 import pl.sebastiankuzyk.playshelf.domain.Outcome
 import pl.sebastiankuzyk.playshelf.domain.stripHtml
+import pl.sebastiankuzyk.playshelf.domain.recommendPercent
 import pl.sebastiankuzyk.playshelf.domain.translateGenre
 
 class GameRepository(private val api: SteamApi) {
@@ -59,6 +60,18 @@ class GameRepository(private val api: SteamApi) {
         val data = envelope?.data
         if (envelope?.success != true || data == null) return Outcome.Err(LoadError.NotFound)
         return runLoad { data.toDetails(id) }
+    }
+
+    suspend fun playerScore(id: Long): Int? {
+        val appId = SampleCatalog.steamAppId(id) ?: return null
+        return try {
+            val summary = api.hover(appId).reviewSummary ?: return null
+            recommendPercent(summary.positive ?: 0, summary.negative ?: 0)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            null
+        }
     }
 }
 

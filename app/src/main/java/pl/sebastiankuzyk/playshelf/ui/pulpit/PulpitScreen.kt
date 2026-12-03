@@ -304,7 +304,12 @@ private fun GamesBody(
             PulpitHeader(stringResource(R.string.pulpit_recommendations))
             when {
                 state.loadingCatalog && state.recommendations.isEmpty() -> CenteredProgress()
-                state.recommendations.isNotEmpty() -> CatalogStrip(state.recommendations, narrowWidth, onOpenGame)
+                state.recommendations.isNotEmpty() -> CatalogStrip(
+                    games = state.recommendations,
+                    cardWidth = narrowWidth,
+                    onOpen = onOpenGame,
+                    showScore = true
+                )
                 else -> RowMessage(
                     rawCount = state.recommendationsAll,
                     filterOn = state.filter.restrictsLists,
@@ -585,7 +590,12 @@ private fun HistoryCard(entry: LibraryEntry, onOpen: () -> Unit, onReview: () ->
 }
 
 @Composable
-private fun CatalogStrip(games: List<GameSummary>, cardWidth: Dp, onOpen: (Long) -> Unit) {
+private fun CatalogStrip(
+    games: List<GameSummary>,
+    cardWidth: Dp,
+    onOpen: (Long) -> Unit,
+    showScore: Boolean = false
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -595,16 +605,28 @@ private fun CatalogStrip(games: List<GameSummary>, cardWidth: Dp, onOpen: (Long)
     ) {
         games.forEach { game ->
             val (cover, fallback) = steamCovers(game.id, game.coverUrl)
+            val percent = game.playerPercent
             GamePosterCard(
                 title = game.title,
                 coverUrl = cover,
                 fallbackUrl = fallback,
                 width = cardWidth,
-                subtitle = releaseYear(game.released),
+                subtitle = when {
+                    showScore && percent != null -> stringResource(R.string.recommend_percent, percent)
+                    showScore -> null
+                    else -> releaseYear(game.released)
+                },
+                subtitleColor = if (showScore && percent != null) recommendTint(percent) else ShelfColors.muted,
                 onClick = { onOpen(game.id) }
             )
         }
     }
+}
+
+private fun recommendTint(percent: Int) = when {
+    percent >= 70 -> ShelfColors.success
+    percent >= 40 -> ShelfColors.wishlist
+    else -> ShelfColors.dropped
 }
 
 @Composable

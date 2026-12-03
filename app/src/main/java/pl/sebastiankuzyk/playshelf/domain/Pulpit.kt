@@ -34,6 +34,13 @@ fun decodeTags(stored: String?): List<String> {
     return stored.split('|').map { it.trim() }.filter { it.isNotEmpty() }
 }
 
+fun recommendPercent(positive: Int, negative: Int): Int? {
+    if (positive < 0 || negative < 0) return null
+    val total = positive.toLong() + negative.toLong()
+    if (total == 0L) return null
+    return ((positive * 100.0) / total).roundToInt()
+}
+
 fun scoreOutOfTen(userRating: Int?, metacritic: Int?, starsOutOfFive: Double?): Int? {
     if (userRating != null && userRating in 1..10) return userRating
     if (metacritic != null && metacritic in 1..100) {

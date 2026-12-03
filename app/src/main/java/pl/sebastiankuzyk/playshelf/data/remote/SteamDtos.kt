@@ -64,3 +64,12 @@ data class SteamPlatforms(
     val mac: Boolean?,
     val linux: Boolean?
 )
+
+data class SteamHoverResponse(
+    @SerializedName("ReviewSummary") val reviewSummary: SteamHoverReviews?
+)
+
+data class SteamHoverReviews(
+    @SerializedName("cRecommendationsPositive") val positive: Int?,
+    @SerializedName("cRecommendationsNegative") val negative: Int?
+)
