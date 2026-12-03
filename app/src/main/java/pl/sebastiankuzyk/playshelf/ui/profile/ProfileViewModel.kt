@@ -8,32 +8,53 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import pl.sebastiankuzyk.playshelf.AppContainer
-import pl.sebastiankuzyk.playshelf.data.repository.GameRepository
+import pl.sebastiankuzyk.playshelf.data.auth.AuthRepository
 import pl.sebastiankuzyk.playshelf.data.repository.LibraryRepository
 import pl.sebastiankuzyk.playshelf.data.repository.TierRepository
 import pl.sebastiankuzyk.playshelf.domain.LibraryEntry
 
 data class ProfileUi(
+    val displayName: String = "",
+    val email: String = "",
     val entries: List<LibraryEntry> = emptyList(),
-    val tierLists: Int = 0,
-    val hasRawgKey: Boolean = false
+    val tierLists: Int = 0
 )
 
 class ProfileViewModel(
+    userId: Long,
+    displayName: String,
+    email: String,
     library: LibraryRepository,
     tiers: TierRepository,
-    games: GameRepository
+    private val auth: AuthRepository
 ) : ViewModel() {
-    val ui: StateFlow<ProfileUi> = combine(library.observeAll(), tiers.observeLists()) { entries, lists ->
-        ProfileUi(entries = entries, tierLists = lists.size, hasRawgKey = games.hasKey)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProfileUi(hasRawgKey = games.hasKey))
+    val ui: StateFlow<ProfileUi> = combine(library.observeAll(userId), tiers.observeLists(userId)) { entries, lists ->
+        ProfileUi(displayName = displayName, email = email, entries = entries, tierLists = lists.size)
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        ProfileUi(displayName = displayName, email = email)
+    )
+
+    fun logout() {
+        auth.logout()
+    }
 
     companion object {
-        fun factory(container: AppContainer): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                return ProfileViewModel(container.library, container.tiers, container.games) as T
+        fun factory(container: AppContainer, userId: Long): ViewModelProvider.Factory =
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    val account = container.auth.account.value
+                    return ProfileViewModel(
+                        userId = userId,
+                        displayName = account?.displayName.orEmpty(),
+                        email = account?.email.orEmpty(),
+                        library = container.library,
+                        tiers = container.tiers,
+                        auth = container.auth
+                    ) as T
+                }
             }
-        }
     }
 }

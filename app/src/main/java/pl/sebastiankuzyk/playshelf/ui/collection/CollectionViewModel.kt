@@ -18,10 +18,10 @@ data class CollectionUi(
     val entries: List<LibraryEntry> = emptyList()
 )
 
-class CollectionViewModel(library: LibraryRepository) : ViewModel() {
+class CollectionViewModel(userId: Long, library: LibraryRepository) : ViewModel() {
     private val filter = MutableStateFlow<GameStatus?>(null)
 
-    val ui: StateFlow<CollectionUi> = combine(filter, library.observeAll()) { selected, entries ->
+    val ui: StateFlow<CollectionUi> = combine(filter, library.observeAll(userId)) { selected, entries ->
         CollectionUi(filter = selected, entries = entries)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CollectionUi())
 
@@ -30,9 +30,12 @@ class CollectionViewModel(library: LibraryRepository) : ViewModel() {
     }
 
     companion object {
-        fun factory(container: AppContainer): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T = CollectionViewModel(container.library) as T
-        }
+        fun factory(container: AppContainer, userId: Long): ViewModelProvider.Factory =
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    return CollectionViewModel(userId, container.library) as T
+                }
+            }
     }
 }

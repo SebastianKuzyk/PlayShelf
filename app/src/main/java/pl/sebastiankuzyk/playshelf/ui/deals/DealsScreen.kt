@@ -53,7 +53,11 @@ fun DealsScreen(
     container: AppContainer,
     onOpenGame: (Long) -> Unit
 ) {
-    val viewModel: DealsViewModel = viewModel(factory = DealsViewModel.factory(container))
+    val userId = container.auth.currentUserId()
+    val viewModel: DealsViewModel = viewModel(
+        key = "deals-$userId",
+        factory = DealsViewModel.factory(container, userId)
+    )
     val state by viewModel.ui.collectAsStateWithLifecycle()
     val context = LocalContext.current
 

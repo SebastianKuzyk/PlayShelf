@@ -7,7 +7,7 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
-// Klucz nie trafia do gita. Pusty string, dopóki w local.properties nie ma RAWG_API_KEY.
+// Pole zostaje, żeby stary local.properties się budował. Katalog idzie ze Steam i go nie czyta.
 val localProperties = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) {

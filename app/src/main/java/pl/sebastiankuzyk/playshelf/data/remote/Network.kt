@@ -25,7 +25,7 @@ object Network {
             .build()
     }
 
-    fun rawg(client: OkHttpClient): RawgApi = retrofit(client, "https://api.rawg.io/api/")
+    fun steam(client: OkHttpClient): SteamApi = retrofit(client, "https://store.steampowered.com/")
 
     fun cheapShark(client: OkHttpClient): CheapSharkApi = retrofit(client, "https://www.cheapshark.com/api/1.0/")
 

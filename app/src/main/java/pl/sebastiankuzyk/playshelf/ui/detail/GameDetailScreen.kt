@@ -64,6 +64,7 @@ import pl.sebastiankuzyk.playshelf.domain.formatScore
 import pl.sebastiankuzyk.playshelf.domain.formatUsd
 import pl.sebastiankuzyk.playshelf.domain.formatWhen
 import pl.sebastiankuzyk.playshelf.domain.normalizeTitle
+import pl.sebastiankuzyk.playshelf.domain.steamCovers
 import pl.sebastiankuzyk.playshelf.ui.components.CenteredProgress
 import pl.sebastiankuzyk.playshelf.ui.components.EmptyHint
 import pl.sebastiankuzyk.playshelf.ui.components.InfoCard
@@ -86,9 +87,10 @@ fun GameDetailScreen(
     onBack: () -> Unit,
     onOpenGame: (Long) -> Unit
 ) {
+    val userId = container.auth.currentUserId()
     val viewModel: GameDetailViewModel = viewModel(
-        key = "game-$gameId",
-        factory = GameDetailViewModel.factory(container, gameId)
+        key = "game-$userId-$gameId",
+        factory = GameDetailViewModel.factory(container, userId, gameId)
     )
     val state by viewModel.ui.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -123,7 +125,13 @@ fun GameDetailScreen(
                     .padding(bottom = 28.dp)
             ) {
                 Box(Modifier.fillMaxWidth().height(280.dp)) {
-                    PosterFill(title = game.summary.title, coverUrl = game.summary.coverUrl, modifier = Modifier.fillMaxSize())
+                    val (cover, fallback) = steamCovers(game.summary.id, game.summary.coverUrl)
+                    PosterFill(
+                        title = game.summary.title,
+                        coverUrl = cover,
+                        fallbackUrl = fallback,
+                        modifier = Modifier.fillMaxSize()
+                    )
                     Box(
                         Modifier
                             .fillMaxSize()
@@ -160,7 +168,9 @@ fun GameDetailScreen(
                 }
                 if (state.note != DetailNote.None) {
                     InfoCard(
-                        title = stringResource(R.string.key_missing_title),
+                        title = stringResource(
+                            if (state.note == DetailNote.NeedKey) R.string.key_missing_title else R.string.catalog_failed
+                        ),
                         body = stringResource(
                             if (state.note == DetailNote.NeedKey) R.string.detail_need_key else R.string.detail_fetch_failed
                         ),
@@ -379,12 +389,15 @@ fun GameDetailScreen(
                 if (game.similar.isNotEmpty()) {
                     SectionHeader(stringResource(R.string.similar), modifier = Modifier.padding(top = 18.dp, bottom = 8.dp))
                     PosterRow(
-                        games = game.similar.map { PosterItem(it.id, it.title, it.coverUrl, subtitle = null) },
+                        games = game.similar.map { item ->
+                            val (cover, fallback) = steamCovers(item.id, item.coverUrl)
+                            PosterItem(item.id, item.title, cover, fallbackUrl = fallback)
+                        },
                         onClick = onOpenGame
                     )
                 }
-                TextButton(onClick = { context.openUrl(CheapSharkLinks.RAWG) }) {
-                    Text(stringResource(R.string.attribution_rawg), color = ShelfColors.muted)
+                TextButton(onClick = { context.openUrl(CheapSharkLinks.steamApp(game.summary.id)) }) {
+                    Text(stringResource(R.string.attribution_steam), color = ShelfColors.muted)
                 }
             }
         }

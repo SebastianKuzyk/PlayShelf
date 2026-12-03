@@ -1,11 +1,12 @@
 package pl.sebastiankuzyk.playshelf.data.repository
 
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.async
-import kotlinx.coroutines.supervisorScope
-import pl.sebastiankuzyk.playshelf.data.remote.RawgApi
-import pl.sebastiankuzyk.playshelf.data.remote.RawgGameDto
+import pl.sebastiankuzyk.playshelf.data.remote.SteamApi
+import pl.sebastiankuzyk.playshelf.data.remote.SteamAppData
+import pl.sebastiankuzyk.playshelf.data.remote.SteamFeaturedItem
+import pl.sebastiankuzyk.playshelf.data.remote.SteamFeaturedList
+import pl.sebastiankuzyk.playshelf.data.remote.SteamSearchItem
 import pl.sebastiankuzyk.playshelf.data.runLoad
+import pl.sebastiankuzyk.playshelf.data.toLoadError
 import pl.sebastiankuzyk.playshelf.data.sample.SampleCatalog
 import pl.sebastiankuzyk.playshelf.domain.CatalogShelf
 import pl.sebastiankuzyk.playshelf.domain.DiscoverRow
@@ -15,72 +16,31 @@ import pl.sebastiankuzyk.playshelf.domain.LoadError
 import pl.sebastiankuzyk.playshelf.domain.Outcome
 import pl.sebastiankuzyk.playshelf.domain.stripHtml
 import pl.sebastiankuzyk.playshelf.domain.translateGenre
-import java.time.LocalDate
 
-class GameRepository(
-    private val api: RawgApi,
-    private val apiKey: String
-) {
-    val hasKey: Boolean = apiKey.isNotBlank()
-
-    suspend fun discover(): Outcome<List<DiscoverRow>> {
-        if (!hasKey) {
-            return Outcome.Ok(listOf(DiscoverRow(CatalogShelf.Sample, SampleCatalog.summaries())))
-        }
-        return runLoad {
-            val today = LocalDate.now()
-            supervisorScope {
-                val popular = async { row(CatalogShelf.Popular, ordering = "-added") }
-                val top = async {
-                    row(
-                        CatalogShelf.TopRated,
-                        ordering = "-metacritic",
-                        dates = "${today.minusYears(8)},$today",
-                        metacritic = "80,100"
-                    )
-                }
-                val fresh = async {
-                    row(
-                        CatalogShelf.Fresh,
-                        ordering = "-released",
-                        dates = "${today.minusMonths(8)},$today"
-                    )
-                }
-                val upcoming = async {
-                    row(
-                        CatalogShelf.Upcoming,
-                        ordering = "released",
-                        dates = "${today.plusDays(1)},${today.plusYears(1)}"
-                    )
-                }
-                val results = listOf(popular, top, fresh, upcoming).map { deferred ->
-                    try {
-                        Result.success(deferred.await())
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (error: Throwable) {
-                        Result.failure(error)
-                    }
-                }
-                val rows = results.mapNotNull { it.getOrNull() }.filter { it.games.isNotEmpty() }
-                if (rows.isEmpty()) {
-                    val failure = results.firstNotNullOfOrNull { it.exceptionOrNull() }
-                    if (failure != null) throw failure
-                }
-                rows
-            }
+class GameRepository(private val api: SteamApi) {
+    suspend fun discover(): Outcome<List<DiscoverRow>> = runLoad {
+        val featured = api.featured()
+        val rows = listOf(
+            DiscoverRow(CatalogShelf.Popular, featured.topSellers.toSummaries()),
+            DiscoverRow(CatalogShelf.Sale, featured.specials.toSummaries()),
+            DiscoverRow(CatalogShelf.Fresh, featured.newReleases.toSummaries()),
+            DiscoverRow(CatalogShelf.Upcoming, featured.comingSoon.toSummaries())
+        ).filter { it.games.isNotEmpty() }
+        if (rows.isEmpty()) {
+            listOf(DiscoverRow(CatalogShelf.Sample, SampleCatalog.summaries()))
+        } else {
+            rows
         }
     }
 
     suspend fun search(query: String): Outcome<List<GameSummary>> {
         val trimmed = query.trim()
-        if (!hasKey) return Outcome.Ok(SampleCatalog.search(trimmed))
         if (trimmed.length < 2) return Outcome.Ok(emptyList())
         return runLoad {
-            api.games(key = apiKey, search = trimmed, pageSize = 20)
-                .results
-                .orEmpty()
+            api.search(term = trimmed).items.orEmpty()
                 .mapNotNull { it.toSummary() }
+                .distinctBy { it.id }
+                .take(20)
         }
     }
 
@@ -89,62 +49,95 @@ class GameRepository(
             val sample = SampleCatalog.details(id)
             return if (sample != null) Outcome.Ok(sample) else Outcome.Err(LoadError.NotFound)
         }
-        if (!hasKey) return Outcome.Err(LoadError.RawgMissing)
-        return runLoad {
-            val game = api.game(id, apiKey)
-            val shots = runCatching {
-                api.screenshots(id, apiKey).results.orEmpty().mapNotNull { it.image }
-            }.getOrDefault(emptyList())
-            val similar = runCatching {
-                api.suggested(id, apiKey, pageSize = 8).results.orEmpty().mapNotNull { it.toSummary() }
-            }.getOrDefault(emptyList())
-            game.toDetails(shots, similar) ?: throw IllegalStateException("empty game")
+        val envelope = try {
+            api.details(id)[id.toString()]
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (error: Throwable) {
+            return Outcome.Err(error.toLoadError())
         }
-    }
-
-    private suspend fun row(
-        shelf: CatalogShelf,
-        ordering: String,
-        dates: String? = null,
-        metacritic: String? = null
-    ): DiscoverRow {
-        val games = api.games(
-            key = apiKey,
-            pageSize = 20,
-            ordering = ordering,
-            dates = dates,
-            metacritic = metacritic
-        ).results.orEmpty().mapNotNull { it.toSummary() }.distinctBy { it.id }
-        return DiscoverRow(shelf, games)
+        val data = envelope?.data
+        if (envelope?.success != true || data == null) return Outcome.Err(LoadError.NotFound)
+        return runLoad { data.toDetails(id) }
     }
 }
 
-private fun RawgGameDto.toSummary(): GameSummary? {
-    val safeId = id ?: return null
-    val safeTitle = name?.takeIf { it.isNotBlank() } ?: return null
+private fun SteamFeaturedList?.toSummaries(): List<GameSummary> {
+    return this?.items.orEmpty().mapNotNull { it.toSummary() }.distinctBy { it.id }.take(18)
+}
+
+private fun SteamFeaturedItem.toSummary(): GameSummary? {
+    val appId = id ?: return null
+    if (type != null && type != 0) return null
+    val title = name?.takeIf { it.isNotBlank() } ?: return null
+    if (isJunkTitle(title)) return null
+    val image = largeCapsule ?: headerImage ?: smallCapsule
     return GameSummary(
-        id = safeId,
-        title = safeTitle,
-        coverUrl = backgroundImage?.takeIf { it.isNotBlank() },
-        released = released?.takeIf { it.isNotBlank() },
-        rating = rating?.takeIf { it > 0.0 },
-        metacritic = metacritic?.takeIf { it > 0 },
-        platforms = platforms.orEmpty().mapNotNull { it.platform?.name }.distinct(),
-        genres = genres.orEmpty().mapNotNull { it.name?.let(::translateGenre) }.distinct()
+        id = appId,
+        title = title,
+        coverUrl = image,
+        released = null,
+        rating = null,
+        metacritic = null,
+        platforms = emptyList(),
+        genres = emptyList()
     )
 }
 
-private fun RawgGameDto.toDetails(screenshots: List<String>, similar: List<GameSummary>): GameDetails? {
-    val summary = toSummary() ?: return null
-    val text = descriptionRaw?.trim()?.takeIf { it.isNotEmpty() }
-        ?: description?.let(::stripHtml)?.takeIf { it.isNotEmpty() }
+private fun SteamSearchItem.toSummary(): GameSummary? {
+    if (type != null && type != "app") return null
+    val appId = id ?: return null
+    val title = name?.takeIf { it.isNotBlank() } ?: return null
+    if (isJunkTitle(title)) return null
+    return GameSummary(
+        id = appId,
+        title = title,
+        coverUrl = tinyImage,
+        released = null,
+        rating = null,
+        metacritic = metascore?.toIntOrNull()?.takeIf { it in 1..100 },
+        platforms = emptyList(),
+        genres = emptyList()
+    )
+}
+
+private fun SteamAppData.toDetails(appId: Long): GameDetails {
+    val title = name?.takeIf { it.isNotBlank() } ?: "Gra $appId"
+    val genres = genres.orEmpty().mapNotNull { named ->
+        named.description?.takeIf { it.isNotBlank() }?.let(::translateGenre)
+    }
+    val platforms = buildList {
+        if (platforms?.windows == true) add("PC")
+        if (platforms?.mac == true) add("Mac")
+        if (platforms?.linux == true) add("Linux")
+    }
+    val shots = screenshots.orEmpty().mapNotNull { it.pathFull?.takeIf { url -> url.isNotBlank() } }.take(8)
+    val blurb = shortDescription?.let(::stripHtml)?.ifBlank { null }
     return GameDetails(
-        summary = summary,
-        description = text,
-        screenshots = screenshots.filter { it.isNotBlank() }.distinct().take(8),
-        developers = developers.orEmpty().mapNotNull { it.name }.distinct(),
-        similar = similar.filter { it.id != summary.id }.take(8),
-        playtimeHours = playtime?.takeIf { it > 0 },
+        summary = GameSummary(
+            id = appId,
+            title = title,
+            coverUrl = headerImage,
+            released = releaseDate?.date?.takeIf { it.isNotBlank() },
+            rating = null,
+            metacritic = metacritic?.score?.takeIf { it in 1..100 },
+            platforms = platforms,
+            genres = genres
+        ),
+        description = blurb,
+        screenshots = shots,
+        developers = developers.orEmpty().filter { it.isNotBlank() },
+        similar = emptyList(),
+        playtimeHours = null,
         partial = false
     )
+}
+
+private fun isJunkTitle(title: String): Boolean {
+    val value = title.lowercase()
+    if (value.contains("soundtrack") || value.contains("sound track") || value.contains("season pass") || value.contains("artbook")) {
+        return true
+    }
+    val words = value.split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+    return words.any { it == "demo" || it == "dlc" }
 }

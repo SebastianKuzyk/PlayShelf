@@ -14,25 +14,29 @@ import pl.sebastiankuzyk.playshelf.domain.LibraryEntry
 import pl.sebastiankuzyk.playshelf.domain.TierListSummary
 
 class TierListsViewModel(
+    private val userId: Long,
     private val tiers: TierRepository
 ) : ViewModel() {
-    val lists: StateFlow<List<TierListSummary>> = tiers.observeLists()
+    val lists: StateFlow<List<TierListSummary>> = tiers.observeLists(userId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun create(name: String, onCreated: (Long) -> Unit) {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return
         viewModelScope.launch {
-            val id = tiers.create(trimmed)
+            val id = tiers.create(userId, trimmed)
             onCreated(id)
         }
     }
 
     companion object {
-        fun factory(container: AppContainer): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T = TierListsViewModel(container.tiers) as T
-        }
+        fun factory(container: AppContainer, userId: Long): ViewModelProvider.Factory =
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    return TierListsViewModel(userId, container.tiers) as T
+                }
+            }
     }
 }
 
@@ -44,20 +48,21 @@ data class TierEditorUi(
 )
 
 class TierEditorViewModel(
+    private val userId: Long,
     private val listId: Long,
     private val tiers: TierRepository,
     library: LibraryRepository
 ) : ViewModel() {
     val ui: StateFlow<TierEditorUi> = kotlinx.coroutines.flow.combine(
-        tiers.observeList(listId),
+        tiers.observeList(listId, userId),
         tiers.observeItems(listId),
-        library.observeAll()
+        library.observeAll(userId)
     ) { list, items, collection ->
         TierEditorUi(list = list, items = items, collection = collection, missing = list == null)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TierEditorUi())
 
     fun assign(entry: LibraryEntry, tier: String) {
-        viewModelScope.launch { tiers.assign(listId, entry, tier) }
+        viewModelScope.launch { tiers.assign(userId, listId, entry, tier) }
     }
 
     fun removeItem(gameId: Long) {
@@ -66,17 +71,17 @@ class TierEditorViewModel(
 
     fun delete(onDeleted: () -> Unit) {
         viewModelScope.launch {
-            tiers.delete(listId)
+            tiers.delete(userId, listId)
             onDeleted()
         }
     }
 
     companion object {
-        fun factory(container: AppContainer, listId: Long): ViewModelProvider.Factory =
+        fun factory(container: AppContainer, userId: Long, listId: Long): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return TierEditorViewModel(listId, container.tiers, container.library) as T
+                    return TierEditorViewModel(userId, listId, container.tiers, container.library) as T
                 }
             }
     }

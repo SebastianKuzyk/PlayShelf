@@ -23,6 +23,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import pl.sebastiankuzyk.playshelf.AppContainer
 import pl.sebastiankuzyk.playshelf.R
 import pl.sebastiankuzyk.playshelf.domain.GameStatus
+import pl.sebastiankuzyk.playshelf.domain.steamCovers
 import pl.sebastiankuzyk.playshelf.ui.components.EmptyHint
 import pl.sebastiankuzyk.playshelf.ui.components.GamePosterCard
 import pl.sebastiankuzyk.playshelf.ui.components.ShelfChip
@@ -36,7 +37,11 @@ fun CollectionScreen(
     onOpenGame: (Long) -> Unit,
     onOpenDiscover: () -> Unit
 ) {
-    val viewModel: CollectionViewModel = viewModel(factory = CollectionViewModel.factory(container))
+    val userId = container.auth.currentUserId()
+    val viewModel: CollectionViewModel = viewModel(
+        key = "collection-$userId",
+        factory = CollectionViewModel.factory(container, userId)
+    )
     val state by viewModel.ui.collectAsStateWithLifecycle()
     val visible = state.entries.filter { state.filter == null || it.status == state.filter }
 
@@ -94,9 +99,11 @@ fun CollectionScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 items(visible, key = { it.gameId }) { entry ->
+                    val (cover, fallback) = steamCovers(entry.gameId, entry.coverUrl)
                     GamePosterCard(
                         title = entry.title,
-                        coverUrl = entry.coverUrl,
+                        coverUrl = cover,
+                        fallbackUrl = fallback,
                         width = null,
                         badge = entry.status.label(),
                         badgeColor = entry.status.color(),

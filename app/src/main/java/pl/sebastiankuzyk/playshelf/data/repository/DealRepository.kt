@@ -26,11 +26,11 @@ import pl.sebastiankuzyk.playshelf.domain.samePrice
 import java.util.concurrent.ConcurrentHashMap
 
 class TierRepository(private val dao: TierDao) {
-    fun observeLists(): Flow<List<TierListSummary>> = dao.observeLists().map { rows ->
+    fun observeLists(userId: Long): Flow<List<TierListSummary>> = dao.observeLists(userId).map { rows ->
         rows.map { TierListSummary(it.id, it.name, it.createdAt, it.itemCount) }
     }
 
-    fun observeList(id: Long): Flow<TierListSummary?> = dao.observeList(id).map { row ->
+    fun observeList(id: Long, userId: Long): Flow<TierListSummary?> = dao.observeList(id, userId).map { row ->
         row?.let { TierListSummary(it.id, it.name, it.createdAt, it.itemCount) }
     }
 
@@ -38,15 +38,19 @@ class TierRepository(private val dao: TierDao) {
         rows.map { TierPlacement(it.gameId, it.title, it.coverUrl, it.tier) }
     }
 
-    suspend fun create(name: String): Long {
-        return dao.insertList(TierListEntity(name = name.trim(), createdAt = System.currentTimeMillis()))
+    suspend fun create(userId: Long, name: String): Long {
+        return dao.insertList(
+            TierListEntity(userId = userId, name = name.trim(), createdAt = System.currentTimeMillis())
+        )
     }
 
-    suspend fun delete(id: Long) {
-        dao.deleteList(id)
+    suspend fun delete(userId: Long, id: Long) {
+        dao.deleteList(id, userId)
     }
 
-    suspend fun assign(listId: Long, entry: LibraryEntry, tier: String) {
+    suspend fun assign(userId: Long, listId: Long, entry: LibraryEntry, tier: String) {
+        val owner = dao.getList(listId) ?: return
+        if (owner.userId != userId) return
         val safeTier = tier.takeIf { it in Tiers.order } ?: "A"
         dao.upsertItem(
             TierItemEntity(

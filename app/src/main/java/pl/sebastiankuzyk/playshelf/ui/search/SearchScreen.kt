@@ -42,6 +42,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import pl.sebastiankuzyk.playshelf.AppContainer
 import pl.sebastiankuzyk.playshelf.R
 import pl.sebastiankuzyk.playshelf.domain.releaseYear
+import pl.sebastiankuzyk.playshelf.domain.steamCovers
 import pl.sebastiankuzyk.playshelf.ui.components.CenteredProgress
 import pl.sebastiankuzyk.playshelf.ui.components.EmptyHint
 import pl.sebastiankuzyk.playshelf.ui.components.PosterFill
@@ -88,14 +89,6 @@ fun SearchScreen(
                 )
             )
         }
-        if (state.sample) {
-            Text(
-                text = stringResource(R.string.search_sample_note),
-                color = ShelfColors.muted,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-            )
-        }
         when {
             state.loading -> CenteredProgress()
             state.error != null -> EmptyHint(
@@ -119,9 +112,11 @@ fun SearchScreen(
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        val (cover, fallback) = steamCovers(game.id, game.coverUrl)
                         PosterFill(
                             title = game.title,
-                            coverUrl = game.coverUrl,
+                            coverUrl = cover,
+                            fallbackUrl = fallback,
                             modifier = Modifier
                                 .size(width = 54.dp, height = 80.dp)
                                 .clip(RoundedCornerShape(6.dp))

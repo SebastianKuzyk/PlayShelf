@@ -3,6 +3,7 @@ package pl.sebastiankuzyk.playshelf.data.sample
 import pl.sebastiankuzyk.playshelf.domain.GameDetails
 import pl.sebastiankuzyk.playshelf.domain.GameSummary
 import pl.sebastiankuzyk.playshelf.domain.normalizeTitle
+import pl.sebastiankuzyk.playshelf.domain.steamPortrait
 import pl.sebastiankuzyk.playshelf.domain.titleTokens
 
 data class SampleGame(
@@ -13,6 +14,21 @@ data class SampleGame(
 )
 
 object SampleCatalog {
+    private val steamApps = mapOf(
+        -1L to 292030L,
+        -2L to 1091500L,
+        -3L to 1145360L,
+        -4L to 1086940L,
+        -5L to 1245620L,
+        -6L to 1174180L,
+        -7L to 367520L,
+        -8L to 413150L,
+        -9L to 632470L,
+        -10L to 504230L,
+        -11L to 1593500L,
+        -12L to 620L
+    )
+
     val games: List<SampleGame> = listOf(
         sample(
             id = -1,
@@ -165,10 +181,13 @@ object SampleCatalog {
     fun details(id: Long): GameDetails? {
         val game = games.firstOrNull { it.summary.id == id } ?: return null
         val similar = games.filter { it.summary.id != id }.map { it.summary }.take(8)
+        val header = steamApps[id]?.let { app ->
+            "https://cdn.cloudflare.steamstatic.com/steam/apps/$app/header.jpg"
+        }
         return GameDetails(
             summary = game.summary,
             description = game.description,
-            screenshots = emptyList(),
+            screenshots = listOfNotNull(header),
             developers = game.developers,
             similar = similar,
             playtimeHours = null,
@@ -205,7 +224,7 @@ object SampleCatalog {
             summary = GameSummary(
                 id = id,
                 title = title,
-                coverUrl = null,
+                coverUrl = steamApps[id]?.let(::steamPortrait),
                 released = released,
                 rating = rating,
                 metacritic = metacritic,

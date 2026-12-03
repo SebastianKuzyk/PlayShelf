@@ -1,8 +1,10 @@
 package pl.sebastiankuzyk.playshelf
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import pl.sebastiankuzyk.playshelf.data.auth.PasswordHasher
 import org.junit.Test
 import pl.sebastiankuzyk.playshelf.data.sample.SampleCatalog
 import pl.sebastiankuzyk.playshelf.domain.GameStatus
@@ -83,5 +85,14 @@ class PlayShelfLogicTest {
     fun statusRoundTrip() {
         assertEquals(GameStatus.WISHLIST, GameStatus.fromKey("wishlist"))
         assertNull(GameStatus.fromKey("owned"))
+    }
+
+    @Test
+    fun passwordHashRejectsADifferentSecret() {
+        val salt = PasswordHasher.newSalt()
+        val hash = PasswordHasher.hash("haslo1234", salt)
+        assertTrue(PasswordHasher.matches("haslo1234", salt, hash))
+        assertFalse(PasswordHasher.matches("innehaslo", salt, hash))
+        assertFalse(PasswordHasher.matches("haslo1234", PasswordHasher.newSalt(), hash))
     }
 }

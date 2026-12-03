@@ -50,6 +50,7 @@ import pl.sebastiankuzyk.playshelf.R
 import pl.sebastiankuzyk.playshelf.domain.LibraryEntry
 import pl.sebastiankuzyk.playshelf.domain.TierPlacement
 import pl.sebastiankuzyk.playshelf.domain.Tiers
+import pl.sebastiankuzyk.playshelf.domain.steamCovers
 import pl.sebastiankuzyk.playshelf.domain.formatWhen
 import pl.sebastiankuzyk.playshelf.domain.gamesLabel
 import pl.sebastiankuzyk.playshelf.ui.components.EmptyHint
@@ -64,7 +65,11 @@ fun TierListsScreen(
     container: AppContainer,
     onOpen: (Long) -> Unit
 ) {
-    val viewModel: TierListsViewModel = viewModel(factory = TierListsViewModel.factory(container))
+    val userId = container.auth.currentUserId()
+    val viewModel: TierListsViewModel = viewModel(
+        key = "tiers-$userId",
+        factory = TierListsViewModel.factory(container, userId)
+    )
     val lists by viewModel.lists.collectAsStateWithLifecycle()
     var creating by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
@@ -152,9 +157,10 @@ fun TierEditorScreen(
     listId: Long,
     onBack: () -> Unit
 ) {
+    val userId = container.auth.currentUserId()
     val viewModel: TierEditorViewModel = viewModel(
-        key = "tier-$listId",
-        factory = TierEditorViewModel.factory(container, listId)
+        key = "tier-$userId-$listId",
+        factory = TierEditorViewModel.factory(container, userId, listId)
     )
     val state by viewModel.ui.collectAsStateWithLifecycle()
     var target by remember { mutableStateOf("A") }
@@ -252,9 +258,11 @@ fun TierEditorScreen(
                         }
                     } else {
                         lane.forEach { item ->
+                            val (cover, fallback) = steamCovers(item.gameId, item.coverUrl)
                             GamePosterCard(
                                 title = item.title,
-                                coverUrl = item.coverUrl,
+                                coverUrl = cover,
+                                fallbackUrl = fallback,
                                 width = 92.dp,
                                 onClick = { moving = item }
                             )
@@ -373,9 +381,11 @@ private fun CollectionPickRow(entry: LibraryEntry, currentTier: String?, onClick
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        val (cover, fallback) = steamCovers(entry.gameId, entry.coverUrl)
         PosterFill(
             title = entry.title,
-            coverUrl = entry.coverUrl,
+            coverUrl = cover,
+            fallbackUrl = fallback,
             modifier = Modifier
                 .size(width = 36.dp, height = 54.dp)
                 .clip(RoundedCornerShape(4.dp))
