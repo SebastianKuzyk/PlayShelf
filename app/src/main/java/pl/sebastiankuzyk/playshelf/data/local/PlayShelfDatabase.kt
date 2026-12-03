@@ -17,9 +17,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CustomListEntity::class,
         CustomListItemEntity::class,
         ReviewLikeEntity::class,
-        ReviewCommentEntity::class
+        ReviewCommentEntity::class,
+        FollowEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class PlayShelfDatabase : RoomDatabase() {
@@ -29,6 +30,7 @@ abstract class PlayShelfDatabase : RoomDatabase() {
     abstract fun priceDao(): PriceDao
     abstract fun customListDao(): CustomListDao
     abstract fun mediaDao(): MediaDao
+    abstract fun followDao(): FollowDao
 
     companion object {
         private val MIGRATION_2_3 = object : Migration(2, 3) {
@@ -126,12 +128,32 @@ abstract class PlayShelfDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `follows` (
+                        `followerId` INTEGER NOT NULL,
+                        `followedId` INTEGER NOT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`followerId`, `followedId`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_follows_followedId` ON `follows` (`followedId`)"
+                )
+            }
+        }
+
         fun create(context: Context): PlayShelfDatabase {
             return Room.databaseBuilder(
                 context.applicationContext,
                 PlayShelfDatabase::class.java,
                 "playshelf.db"
-            ).addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).fallbackToDestructiveMigration().build()
+            ).addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .fallbackToDestructiveMigration()
+                .build()
         }
     }
 }
