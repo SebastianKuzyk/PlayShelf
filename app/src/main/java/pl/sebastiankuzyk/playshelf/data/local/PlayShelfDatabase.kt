@@ -17,7 +17,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CustomListEntity::class,
         CustomListItemEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class PlayShelfDatabase : RoomDatabase() {
@@ -63,12 +63,37 @@ abstract class PlayShelfDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE library_entries ADD COLUMN released TEXT")
+                db.execSQL("ALTER TABLE library_entries ADD COLUMN metacritic INTEGER")
+                db.execSQL("ALTER TABLE library_entries ADD COLUMN genres TEXT")
+                db.execSQL("ALTER TABLE library_entries ADD COLUMN platforms TEXT")
+                db.execSQL("ALTER TABLE library_entries ADD COLUMN startedAt INTEGER")
+                db.execSQL("ALTER TABLE library_entries ADD COLUMN completedAt INTEGER")
+                db.execSQL(
+                    """
+                    UPDATE library_entries
+                    SET startedAt = addedAt
+                    WHERE status IN ('playing', 'completed') AND startedAt IS NULL
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    UPDATE library_entries
+                    SET completedAt = updatedAt
+                    WHERE status = 'completed' AND completedAt IS NULL
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun create(context: Context): PlayShelfDatabase {
             return Room.databaseBuilder(
                 context.applicationContext,
                 PlayShelfDatabase::class.java,
                 "playshelf.db"
-            ).addMigrations(MIGRATION_2_3).fallbackToDestructiveMigration().build()
+            ).addMigrations(MIGRATION_2_3, MIGRATION_3_4).fallbackToDestructiveMigration().build()
         }
     }
 }

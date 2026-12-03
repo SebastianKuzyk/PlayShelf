@@ -11,7 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.LocalOffer
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -35,8 +35,8 @@ import androidx.navigation.navArgument
 import pl.sebastiankuzyk.playshelf.AppContainer
 import pl.sebastiankuzyk.playshelf.R
 import pl.sebastiankuzyk.playshelf.ui.collection.CollectionScreen
-import pl.sebastiankuzyk.playshelf.ui.deals.DealsScreen
 import pl.sebastiankuzyk.playshelf.ui.detail.GameDetailScreen
+import pl.sebastiankuzyk.playshelf.ui.pulpit.PulpitScreen
 import pl.sebastiankuzyk.playshelf.ui.discover.DiscoverScreen
 import pl.sebastiankuzyk.playshelf.ui.profile.ProfileScreen
 import pl.sebastiankuzyk.playshelf.ui.search.SearchScreen
@@ -50,9 +50,9 @@ import pl.sebastiankuzyk.playshelf.ui.tiers.TierEditorScreen
 private data class Tab(val route: String, val label: Int, val icon: ImageVector)
 
 private val tabs = listOf(
+    Tab("pulpit", R.string.nav_pulpit, Icons.Outlined.Home),
     Tab("discover", R.string.nav_discover, Icons.Outlined.Explore),
     Tab("collection", R.string.nav_collection, Icons.Outlined.GridView),
-    Tab("deals", R.string.nav_deals, Icons.Outlined.LocalOffer),
     Tab("tiers", R.string.nav_tiers, Icons.Outlined.Dashboard),
     Tab("profile", R.string.nav_profile, Icons.Outlined.Person)
 )
@@ -99,9 +99,16 @@ fun PlayShelfApp(container: AppContainer) {
             Box(Modifier.fillMaxWidth().height(3.dp).background(ShelfColors.accent))
             NavHost(
                 navController = nav,
-                startDestination = "discover",
+                startDestination = "pulpit",
                 modifier = Modifier.weight(1f).fillMaxWidth()
             ) {
+                composable("pulpit") {
+                    PulpitScreen(
+                        container = container,
+                        onOpenGame = { id -> nav.navigate("game/$id") },
+                        onOpenStatus = { status -> nav.navigate("shelf/${status.storageKey}") }
+                    )
+                }
                 composable("discover") {
                     DiscoverScreen(
                         container = container,
@@ -128,9 +135,6 @@ fun PlayShelfApp(container: AppContainer) {
                             }
                         }
                     )
-                }
-                composable("deals") {
-                    DealsScreen(container = container, onOpenGame = { id -> nav.navigate("game/$id") })
                 }
                 composable("tiers") {
                     ListsScreen(

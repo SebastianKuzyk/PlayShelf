@@ -29,17 +29,23 @@ data class LibraryEntry(
     val userRating: Int?,
     val review: String?,
     val addedAt: Long,
-    val updatedAt: Long
+    val updatedAt: Long,
+    val released: String? = null,
+    val metacritic: Int? = null,
+    val genres: List<String> = emptyList(),
+    val platforms: List<String> = emptyList(),
+    val startedAt: Long? = null,
+    val completedAt: Long? = null
 ) {
     fun toSummary(): GameSummary = GameSummary(
         id = gameId,
         title = title,
         coverUrl = coverUrl,
-        released = null,
+        released = released,
         rating = null,
-        metacritic = null,
-        platforms = emptyList(),
-        genres = emptyList()
+        metacritic = metacritic,
+        platforms = platforms,
+        genres = genres
     )
 
     fun asPartialDetails(): GameDetails = GameDetails(

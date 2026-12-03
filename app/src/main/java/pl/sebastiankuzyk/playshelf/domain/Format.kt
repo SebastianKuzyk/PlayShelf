@@ -46,6 +46,11 @@ fun formatWhen(epochMillis: Long): String {
     return Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault()).format(fmt)
 }
 
+fun formatDay(epochMillis: Long): String {
+    val fmt = DateTimeFormatter.ofPattern("d MMM yyyy", polish)
+    return Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault()).format(fmt)
+}
+
 fun gamesLabel(count: Int): String {
     val word = when {
         count == 1 -> "gra"
@@ -76,23 +81,33 @@ fun stripHtml(html: String): String {
 private val genrePl = mapOf(
     "Action" to "Akcja",
     "Adventure" to "Przygodowa",
+    "Przygodowe" to "Przygodowa",
     "RPG" to "RPG",
     "Shooter" to "Strzelanka",
     "Strategy" to "Strategia",
+    "Strategie" to "Strategia",
     "Puzzle" to "Logiczna",
     "Racing" to "Wyścigi",
+    "Wyścigowe" to "Wyścigi",
     "Sports" to "Sport",
+    "Sportowe" to "Sport",
     "Fighting" to "Bijatyka",
     "Platformer" to "Platformowa",
+    "Platformówka" to "Platformowa",
     "Simulation" to "Symulacja",
+    "Symulacje" to "Symulacja",
     "Arcade" to "Zręcznościowa",
     "Casual" to "Casual",
+    "Rekreacyjne" to "Casual",
     "Indie" to "Indie",
+    "Niezależne" to "Indie",
     "Massively Multiplayer" to "MMO",
     "Family" to "Familijna",
     "Board Games" to "Planszowa",
     "Educational" to "Edukacyjna",
-    "Card" to "Karciana"
+    "Card" to "Karciana",
+    "Early Access" to "",
+    "Wczesny dostęp" to ""
 )
 
 fun translateGenre(name: String): String = genrePl[name] ?: name

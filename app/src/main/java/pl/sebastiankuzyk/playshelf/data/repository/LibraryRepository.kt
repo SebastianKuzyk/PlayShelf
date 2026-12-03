@@ -7,6 +7,8 @@ import pl.sebastiankuzyk.playshelf.data.local.LibraryEntryEntity
 import pl.sebastiankuzyk.playshelf.domain.GameStatus
 import pl.sebastiankuzyk.playshelf.domain.GameSummary
 import pl.sebastiankuzyk.playshelf.domain.LibraryEntry
+import pl.sebastiankuzyk.playshelf.domain.decodeTags
+import pl.sebastiankuzyk.playshelf.domain.encodeTags
 
 class LibraryRepository(private val dao: LibraryDao) {
     fun observeAll(userId: Long): Flow<List<LibraryEntry>> = dao.observeAll(userId).map { rows ->
@@ -20,6 +22,19 @@ class LibraryRepository(private val dao: LibraryDao) {
     suspend fun setStatus(userId: Long, game: GameSummary, status: GameStatus) {
         val existing = dao.get(userId, game.id)
         val now = System.currentTimeMillis()
+        val startedAt = when (status) {
+            GameStatus.PLAYING -> if (existing?.status == GameStatus.PLAYING.storageKey) {
+                existing.startedAt ?: now
+            } else {
+                now
+            }
+            GameStatus.COMPLETED -> existing?.startedAt ?: now
+            else -> existing?.startedAt
+        }
+        val completedAt = when (status) {
+            GameStatus.COMPLETED -> now
+            else -> existing?.completedAt
+        }
         dao.upsert(
             LibraryEntryEntity(
                 userId = userId,
@@ -30,7 +45,13 @@ class LibraryRepository(private val dao: LibraryDao) {
                 userRating = existing?.userRating,
                 review = existing?.review,
                 addedAt = existing?.addedAt ?: now,
-                updatedAt = now
+                updatedAt = now,
+                released = game.released?.takeIf { it.isNotBlank() } ?: existing?.released,
+                metacritic = game.metacritic ?: existing?.metacritic,
+                genres = encodeTags(game.genres) ?: existing?.genres,
+                platforms = encodeTags(game.platforms) ?: existing?.platforms,
+                startedAt = startedAt,
+                completedAt = completedAt
             )
         )
     }
@@ -51,7 +72,11 @@ class LibraryRepository(private val dao: LibraryDao) {
                     userRating = safeRating,
                     review = text,
                     addedAt = now,
-                    updatedAt = now
+                    updatedAt = now,
+                    released = game.released?.takeIf { it.isNotBlank() },
+                    metacritic = game.metacritic,
+                    genres = encodeTags(game.genres),
+                    platforms = encodeTags(game.platforms)
                 )
             )
         } else {
@@ -61,7 +86,11 @@ class LibraryRepository(private val dao: LibraryDao) {
                     coverUrl = game.coverUrl ?: existing.coverUrl,
                     userRating = safeRating,
                     review = text,
-                    updatedAt = now
+                    updatedAt = now,
+                    released = game.released?.takeIf { it.isNotBlank() } ?: existing.released,
+                    metacritic = game.metacritic ?: existing.metacritic,
+                    genres = encodeTags(game.genres) ?: existing.genres,
+                    platforms = encodeTags(game.platforms) ?: existing.platforms
                 )
             )
         }
@@ -69,9 +98,16 @@ class LibraryRepository(private val dao: LibraryDao) {
 
     suspend fun refreshMetadata(userId: Long, game: GameSummary) {
         val existing = dao.get(userId, game.id) ?: return
-        val cover = game.coverUrl ?: existing.coverUrl
-        if (existing.title == game.title && existing.coverUrl == cover) return
-        dao.upsert(existing.copy(title = game.title, coverUrl = cover))
+        val updated = existing.copy(
+            title = game.title.ifBlank { existing.title },
+            coverUrl = game.coverUrl ?: existing.coverUrl,
+            released = game.released?.takeIf { it.isNotBlank() } ?: existing.released,
+            metacritic = game.metacritic ?: existing.metacritic,
+            genres = encodeTags(game.genres) ?: existing.genres,
+            platforms = encodeTags(game.platforms) ?: existing.platforms
+        )
+        if (updated == existing) return
+        dao.upsert(updated)
     }
 
     suspend fun remove(userId: Long, gameId: Long) {
@@ -89,6 +125,12 @@ private fun LibraryEntryEntity.toDomain(): LibraryEntry? {
         userRating = userRating,
         review = review,
         addedAt = addedAt,
-        updatedAt = updatedAt
+        updatedAt = updatedAt,
+        released = released,
+        metacritic = metacritic,
+        genres = decodeTags(genres),
+        platforms = decodeTags(platforms),
+        startedAt = startedAt,
+        completedAt = completedAt
     )
 }
