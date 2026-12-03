@@ -93,9 +93,15 @@ fun PulpitScreen(
         factory = PulpitViewModel.factory(container, userId)
     )
     val state by viewModel.ui.collectAsStateWithLifecycle()
+    val salesModel: SaleBellViewModel = viewModel(
+        key = "sales-$userId",
+        factory = SaleBellViewModel.factory(container, userId)
+    )
+    val sales by salesModel.ui.collectAsStateWithLifecycle()
     var modeName by rememberSaveable { mutableStateOf(PulpitMode.Games.name) }
     val mode = PulpitMode.entries.firstOrNull { it.name == modeName } ?: PulpitMode.Games
     var showFilter by rememberSaveable { mutableStateOf(false) }
+    var showSales by rememberSaveable { mutableStateOf(false) }
     var reviewFor by remember { mutableStateOf<Long?>(null) }
     val reviewEntry = state.latest?.takeIf { it.gameId == reviewFor }
 
@@ -103,7 +109,9 @@ fun PulpitScreen(
         TopBar(
             mode = mode,
             filterOn = state.filter.restrictsLists,
+            saleCount = sales.hits.size,
             onMode = { modeName = it.name },
+            onSales = { showSales = true },
             onFilter = { showFilter = true }
         )
         when (mode) {
@@ -130,6 +138,18 @@ fun PulpitScreen(
                 modifier = Modifier.weight(1f)
             )
         }
+    }
+
+    if (showSales) {
+        SaleDialog(
+            state = sales,
+            onClose = { showSales = false },
+            onRefresh = salesModel::refresh,
+            onOpenGame = { id ->
+                showSales = false
+                onOpenGame(id)
+            }
+        )
     }
 
     if (showFilter) {
@@ -164,13 +184,15 @@ private enum class PulpitMode { Games, Offers, Media }
 private fun TopBar(
     mode: PulpitMode,
     filterOn: Boolean,
+    saleCount: Int,
     onMode: (PulpitMode) -> Unit,
+    onSales: () -> Unit,
     onFilter: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
+            .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
@@ -206,10 +228,12 @@ private fun TopBar(
                 )
             }
         }
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(6.dp))
+        SaleBell(count = saleCount, onClick = onSales)
+        Spacer(Modifier.width(6.dp))
         Box(
             modifier = Modifier
-                .size(44.dp)
+                .size(40.dp)
                 .clip(CircleShape)
                 .background(if (filterOn) ShelfColors.accent else ShelfColors.surfaceHigh)
                 .clickable(onClick = onFilter),
@@ -237,7 +261,7 @@ private fun ModeChip(
             .clip(RoundedCornerShape(50))
             .background(if (selected) ShelfColors.surfaceHigh else ShelfColors.surface)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))

@@ -10,7 +10,13 @@ import pl.sebastiankuzyk.playshelf.data.local.TierListEntity
 import pl.sebastiankuzyk.playshelf.data.remote.CheapDealDto
 import pl.sebastiankuzyk.playshelf.data.remote.CheapSharkApi
 import pl.sebastiankuzyk.playshelf.data.runLoad
+import pl.sebastiankuzyk.playshelf.data.sample.SampleCatalog
 import pl.sebastiankuzyk.playshelf.domain.CommunityTier
+import pl.sebastiankuzyk.playshelf.domain.OwnedGame
+import pl.sebastiankuzyk.playshelf.domain.SaleHit
+import pl.sebastiankuzyk.playshelf.domain.SaleOffer
+import pl.sebastiankuzyk.playshelf.domain.bestPromotion
+import pl.sebastiankuzyk.playshelf.domain.promotionPercent
 import pl.sebastiankuzyk.playshelf.domain.DealItem
 import pl.sebastiankuzyk.playshelf.domain.LibraryEntry
 import pl.sebastiankuzyk.playshelf.domain.Outcome
@@ -68,6 +74,10 @@ class TierRepository(private val dao: TierDao) {
         dao.deleteItem(listId, gameId)
     }
 
+    fun observeOwned(userId: Long): Flow<List<OwnedGame>> = dao.observeOwned(userId).map { rows ->
+        rows.map { OwnedGame(it.gameId, it.title, it.coverUrl) }
+    }
+
     fun observeCommunity(): Flow<List<CommunityTier>> = dao.observeCommunity().map { rows ->
         rows.map {
             CommunityTier(
@@ -99,6 +109,7 @@ class DealRepository(
     private val storeNames = ConcurrentHashMap<String, String>()
     private var storesLoaded = false
     private val quoteCache = ConcurrentHashMap<String, CachedQuote>()
+    private val saleCache = ConcurrentHashMap<Long, CachedSale>()
 
     fun observeHistory(gameId: Long): Flow<List<PriceSnapshot>> {
         return prices.observeRecent(gameId).map { rows ->
@@ -123,6 +134,41 @@ class DealRepository(
             free = free.filter { it.salePriceUsd <= 0.0 }.deduped().take(20),
             cuts = cuts.filter { it.salePriceUsd > 0.0 && it.savingsPercent >= 50.0 }.deduped().take(20)
         )
+    }
+
+    suspend fun saleFor(game: OwnedGame): SaleHit? {
+        val now = System.currentTimeMillis()
+        val cached = saleCache[game.gameId]
+        if (cached != null && now - cached.at < THIRTY_MINUTES) return cached.hit
+        ensureStores()
+        val appId = SampleCatalog.steamAppId(game.gameId)
+        val offers = if (appId != null) {
+            api.deals(pageSize = 15, sortBy = "Savings", onSale = 1, steamAppID = appId)
+                .mapNotNull { it.toOffer() }
+        } else {
+            quoteFor(game.title, game.gameId)?.offers.orEmpty().map { offer ->
+                SaleOffer(
+                    storeName = offer.storeName,
+                    salePriceUsd = offer.priceUsd,
+                    normalPriceUsd = offer.retailUsd ?: offer.priceUsd,
+                    savingsPercent = offer.savingsPercent ?: 0.0
+                )
+            }
+        }
+        val best = bestPromotion(offers)
+        val hit = best?.let {
+            SaleHit(
+                gameId = game.gameId,
+                title = game.title,
+                coverUrl = game.coverUrl,
+                storeName = it.storeName,
+                salePriceUsd = it.salePriceUsd,
+                normalPriceUsd = it.normalPriceUsd,
+                savingsPercent = promotionPercent(it)
+            )
+        }
+        saleCache[game.gameId] = CachedSale(hit, now)
+        return hit
     }
 
     suspend fun quoteFor(title: String, libraryGameId: Long?): PriceQuote? {
@@ -216,6 +262,17 @@ class DealRepository(
         return storeNames[id] ?: FALLBACK_STORES[id] ?: "Sklep $id"
     }
 
+    private fun CheapDealDto.toOffer(): SaleOffer? {
+        val sale = salePrice?.toDoubleOrNull() ?: return null
+        val normal = normalPrice?.toDoubleOrNull() ?: sale
+        return SaleOffer(
+            storeName = storeName(storeID),
+            salePriceUsd = sale,
+            normalPriceUsd = normal,
+            savingsPercent = savings?.toDoubleOrNull() ?: 0.0
+        )
+    }
+
     private fun CheapDealDto.toItem(): DealItem? {
         val id = dealID ?: return null
         val safeTitle = title?.takeIf { it.isNotBlank() } ?: return null
@@ -238,8 +295,11 @@ class DealRepository(
 
     private data class CachedQuote(val quote: PriceQuote?)
 
+    private data class CachedSale(val hit: SaleHit?, val at: Long)
+
     companion object {
         private const val TWELVE_HOURS = 12L * 60L * 60L * 1000L
+        private const val THIRTY_MINUTES = 30L * 60L * 1000L
 
         private fun isJunkTitle(title: String): Boolean {
             val value = title.lowercase()

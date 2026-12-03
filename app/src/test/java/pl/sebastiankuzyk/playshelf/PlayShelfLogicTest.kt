@@ -23,7 +23,11 @@ import pl.sebastiankuzyk.playshelf.domain.matches
 import pl.sebastiankuzyk.playshelf.domain.normalizeTitle
 import pl.sebastiankuzyk.playshelf.domain.polishCount
 import pl.sebastiankuzyk.playshelf.domain.pulpitStats
+import pl.sebastiankuzyk.playshelf.domain.SaleOffer
+import pl.sebastiankuzyk.playshelf.domain.bestPromotion
+import pl.sebastiankuzyk.playshelf.domain.promotionPercent
 import pl.sebastiankuzyk.playshelf.domain.recommendPercent
+import kotlin.math.roundToInt
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
@@ -183,6 +187,20 @@ class PlayShelfLogicTest {
         assertEquals(90, recommendPercent(363710, 42602))
         assertNull(recommendPercent(0, 0))
         assertNull(recommendPercent(-1, 3))
+    }
+
+    @Test
+    fun bestPromotionPicksTheBiggestCut() {
+        val full = SaleOffer("Steam", 59.99, 59.99, 0.0)
+        val steam = SaleOffer("Steam", 17.99, 59.99, 70.011669)
+        val shop = SaleOffer("GameBillet", 11.96, 59.99, 80.063344)
+        val best = bestPromotion(listOf(full, steam, shop))
+        assertEquals("GameBillet", best?.storeName)
+        assertEquals(80, best?.let { promotionPercent(it).roundToInt() })
+        assertNull(bestPromotion(listOf(full)))
+        assertNull(bestPromotion(emptyList()))
+        val free = SaleOffer("Epic", 0.0, 19.99, 100.0)
+        assertEquals(100, bestPromotion(listOf(free))?.let { promotionPercent(it).roundToInt() })
     }
 
     private fun shelfGame(
