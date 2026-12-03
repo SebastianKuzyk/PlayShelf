@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PlayShelf</string>
+
+    <string name="nav_discover">Odkrywaj</string>
+    <string name="nav_collection">Kolekcja</string>
+    <string name="nav_deals">Okazje</string>
+    <string name="nav_tiers">Listy</string>
+    <string name="nav_profile">Profil</string>
+
+    <string name="search_hint">Szukaj gry…</string>
+    <string name="search_title">Szukaj</string>
+    <string name="search_prompt">Wpisz co najmniej 2 znaki.</string>
+    <string name="search_sample_note">Bez klucza RAWG szukam tylko w przykładowym katalogu.</string>
+    <string name="search_empty">Nic nie pasuje do tego tytułu.</string>
+
+    <string name="key_missing_title">Katalog RAWG czeka na klucz</string>
+    <string name="key_missing_body">Dodaj RAWG_API_KEY do pliku local.properties i przebuduj aplikację. Bez klucza zostaje przykładowa półka, kolekcja, tierlisty i ceny z CheapShark.</string>
+    <string name="sample_row">Przykładowy katalog</string>
+    <string name="sample_footer">Przykładowe tytuły są wbudowane, żeby dało się ułożyć półkę bez klucza. Okładki i opisy z RAWG dojdą po dodaniu RAWG_API_KEY.</string>
+
+    <string name="row_playing">Gram teraz</string>
+    <string name="row_popular">Popularne</string>
+    <string name="row_top">Najwyżej oceniane</string>
+    <string name="row_new">Nowości</string>
+    <string name="row_upcoming">Nadchodzące</string>
+
+    <string name="retry">Spróbuj ponownie</string>
+    <string name="refresh">Odśwież</string>
+    <string name="back">Wróć</string>
+
+    <string name="status_playing">Gram</string>
+    <string name="status_completed">Ukończone</string>
+    <string name="status_backlog">Backlog</string>
+    <string name="status_dropped">Porzucone</string>
+    <string name="status_wishlist">Lista życzeń</string>
+    <string name="filter_all">Wszystkie</string>
+
+    <string name="collection_title">Kolekcja</string>
+    <string name="collection_local">Zapisane na tym telefonie.</string>
+    <string name="collection_empty">Półka jest pusta. Otwórz grę i ustaw status: Gram, Ukończone, Backlog, Porzucone albo Lista życzeń.</string>
+    <string name="collection_empty_filter">Brak gier w tej grupie.</string>
+    <string name="go_discover">Przejdź do odkrywania</string>
+
+    <string name="detail_need_key">Pełny opis z RAWG wymaga klucza. Status, opinia i porównanie cen działają bez niego.</string>
+    <string name="detail_fetch_failed">Nie udało się pobrać pełnych danych. Zostaje to, co jest zapisane w kolekcji.</string>
+    <string name="about">Opis</string>
+    <string name="no_description">Brak opisu dla tej gry.</string>
+    <string name="screenshots">Zrzuty ekranu</string>
+    <string name="similar">Podobne</string>
+    <string name="platforms">Platformy</string>
+    <string name="developers">Twórcy</string>
+    <string name="community_rating">Społeczność</string>
+    <string name="metacritic">Metacritic</string>
+    <string name="your_status">Twój status</string>
+    <string name="remove_from_collection">Usuń z kolekcji</string>
+    <string name="your_review">Twoja opinia</string>
+    <string name="review_hint">Co myślisz o tej grze?</string>
+    <string name="save_review">Zapisz opinię</string>
+    <string name="review_saved">Opinia zapisana.</string>
+    <string name="review_adds_backlog">Jeśli gry nie ma w kolekcji, zapis opinii doda ją do backlogu.</string>
+    <string name="rating_value">Twoja ocena: %1$d/10</string>
+    <string name="rating_none">Twoja ocena: brak</string>
+    <string name="playtime">Średni czas gry: %1$d godz.</string>
+
+    <string name="prices_title">Porównanie cen</string>
+    <string name="prices_note">Sklepy cyfrowe PC przez CheapShark. Kwoty w USD. To nie jest Ceneo ani sklepy stacjonarne.</string>
+    <string name="prices_empty">Brak pewnego dopasowania w CheapShark dla tego tytułu.</string>
+    <string name="prices_loading">Szukam cen…</string>
+    <string name="cheapest_ever">Najniższa znana cena: %1$s</string>
+    <string name="cheapest_ever_date">Najniższa znana cena: %1$s (%2$s)</string>
+    <string name="see_offer">Oferta</string>
+    <string name="price_history">Ostatnio widziane ceny</string>
+    <string name="history_empty">Historia pojawi się po ponownym otwarciu gry albo gdy cena się zmieni.</string>
+    <string name="matched_offer">Dopasowana oferta: %1$s</string>
+    <string name="free">Za darmo</string>
+
+    <string name="deals_title">Okazje</string>
+    <string name="deals_free">Darmowe</string>
+    <string name="deals_cuts">Duże obniżki</string>
+    <string name="deals_wishlist">Ceny listy życzeń</string>
+    <string name="deals_wishlist_empty">Dodaj gry ze statusem Lista życzeń, a tutaj pojawią się ich najniższe ceny.</string>
+    <string name="deals_note">Duże obniżki i darmowe gry z CheapShark (sklepy PC, USD). Powiadomienia push nie są jeszcze włączone. Link otwiera przekierowanie CheapShark.</string>
+    <string name="deals_empty">Brak okazji do pokazania.</string>
+    <string name="no_offer">Brak oferty</string>
+
+    <string name="tiers_title">Tierlisty</string>
+    <string name="tiers_empty">Nie masz jeszcze tierlisty. Ułóż własny ranking gier z kolekcji.</string>
+    <string name="tiers_new">Nowa tierlista</string>
+    <string name="tiers_name_hint">Nazwa, np. RPG 2026</string>
+    <string name="create">Utwórz</string>
+    <string name="cancel">Anuluj</string>
+    <string name="delete">Usuń</string>
+    <string name="delete_list_title">Usunąć tierlistę?</string>
+    <string name="delete_list_body">Ta lista i ułożenie gier znikną z urządzenia.</string>
+    <string name="add_from_collection">Dodaj z kolekcji</string>
+    <string name="tier_target">Dodaję do</string>
+    <string name="tier_empty">Pusto</string>
+    <string name="collection_needed">Najpierw dodaj gry do kolekcji. Tierlista układa tytuły, które już śledzisz.</string>
+    <string name="move_game">Przenieś albo usuń</string>
+    <string name="remove_from_list">Usuń z listy</string>
+    <string name="close">Zamknij</string>
+
+    <string name="profile_title">Moja półka</string>
+    <string name="profile_subtitle">Kolekcja jest zapisana tylko na tym urządzeniu.</string>
+    <string name="profile_reviews">Opinie</string>
+    <string name="profile_avg">Średnia ocena</string>
+    <string name="profile_lists">Tierlisty</string>
+    <string name="profile_recent">Ostatnia aktywność</string>
+    <string name="profile_no_recent">Brak aktywności.</string>
+    <string name="friends_title">Znajomi</string>
+    <string name="friends_body">Podgląd bibliotek innych graczy nie jest jeszcze zrobiony. Potrzebuje kont i serwera, a tej wersji nie ma.</string>
+    <string name="key_on">Katalog RAWG jest podłączony.</string>
+    <string name="key_off">Katalog RAWG jest wyłączony, dopóki nie dodasz klucza.</string>
+    <string name="attribution_rawg">Dane gier: RAWG</string>
+    <string name="attribution_cheap">Ceny: CheapShark</string>
+    <string name="year_unknown">Data nieznana</string>
+
+    <string name="cd_poster">Okładka: %1$s</string>
+    <string name="cd_back">Wróć</string>
+    <string name="cd_refresh">Odśwież</string>
+    <string name="cd_delete">Usuń</string>
+    <string name="savings_badge">−%1$d%%</string>
+
+    <string name="error_offline">Brak połączenia. Sprawdź sieć i spróbuj ponownie.</string>
+    <string name="error_key">RAWG odrzucił klucz. Sprawdź RAWG_API_KEY w local.properties i przebuduj aplikację.</string>
+    <string name="error_key_missing">Brak klucza RAWG. Dopisz RAWG_API_KEY do local.properties i przebuduj aplikację.</string>
+    <string name="error_not_found">Nie znaleziono tej gry.</string>
+    <string name="error_rate">Za dużo zapytań naraz. Odczekaj chwilę i odśwież.</string>
+    <string name="error_other">Nie udało się pobrać danych.</string>
+    <string name="catalog_failed">Nie udało się wczytać katalogu</string>
+</resources>

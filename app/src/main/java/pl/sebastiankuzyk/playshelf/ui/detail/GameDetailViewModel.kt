@@ -1,0 +1,138 @@
+package pl.sebastiankuzyk.playshelf.ui.detail
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import pl.sebastiankuzyk.playshelf.AppContainer
+import pl.sebastiankuzyk.playshelf.data.repository.DealRepository
+import pl.sebastiankuzyk.playshelf.data.repository.GameRepository
+import pl.sebastiankuzyk.playshelf.data.repository.LibraryRepository
+import pl.sebastiankuzyk.playshelf.data.toLoadError
+import pl.sebastiankuzyk.playshelf.domain.DetailNote
+import pl.sebastiankuzyk.playshelf.domain.GameDetails
+import pl.sebastiankuzyk.playshelf.domain.GameStatus
+import pl.sebastiankuzyk.playshelf.domain.LibraryEntry
+import pl.sebastiankuzyk.playshelf.domain.LoadError
+import pl.sebastiankuzyk.playshelf.domain.Outcome
+import pl.sebastiankuzyk.playshelf.domain.PriceQuote
+import pl.sebastiankuzyk.playshelf.domain.PriceSnapshot
+
+sealed interface PriceState {
+    data object Loading : PriceState
+    data class Ready(val quote: PriceQuote?) : PriceState
+    data class Failed(val error: LoadError) : PriceState
+}
+
+data class DetailUi(
+    val loadingGame: Boolean = true,
+    val game: GameDetails? = null,
+    val note: DetailNote = DetailNote.None,
+    val gameError: LoadError? = null,
+    val entry: LibraryEntry? = null,
+    val priceState: PriceState = PriceState.Loading,
+    val history: List<PriceSnapshot> = emptyList(),
+    val reviewSaved: Boolean = false
+)
+
+class GameDetailViewModel(
+    private val gameId: Long,
+    private val games: GameRepository,
+    private val library: LibraryRepository,
+    private val deals: DealRepository
+) : ViewModel() {
+    private val _ui = MutableStateFlow(DetailUi())
+    val ui: StateFlow<DetailUi> = _ui.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            library.observe(gameId).collect { entry ->
+                _ui.update { it.copy(entry = entry) }
+            }
+        }
+        viewModelScope.launch {
+            deals.observeHistory(gameId).collect { history ->
+                _ui.update { it.copy(history = history) }
+            }
+        }
+        load()
+    }
+
+    fun load() {
+        viewModelScope.launch {
+            _ui.update { it.copy(loadingGame = true, gameError = null) }
+            val saved = library.get(gameId)
+            when (val result = games.details(gameId)) {
+                is Outcome.Ok -> {
+                    library.refreshMetadata(result.value.summary)
+                    _ui.update {
+                        it.copy(loadingGame = false, game = result.value, note = DetailNote.None, gameError = null)
+                    }
+                    loadPrices(result.value.summary.title)
+                }
+                is Outcome.Err -> {
+                    val partial = saved?.asPartialDetails()
+                    if (partial != null) {
+                        val note = if (result.error == LoadError.RawgMissing) DetailNote.NeedKey else DetailNote.FetchFailed
+                        _ui.update {
+                            it.copy(loadingGame = false, game = partial, note = note, gameError = null)
+                        }
+                        loadPrices(partial.summary.title)
+                    } else {
+                        _ui.update {
+                            it.copy(loadingGame = false, game = null, gameError = result.error, priceState = PriceState.Failed(result.error))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fun setStatus(status: GameStatus) {
+        val game = _ui.value.game ?: return
+        viewModelScope.launch {
+            library.setStatus(game.summary, status)
+            _ui.update { it.copy(reviewSaved = false) }
+        }
+    }
+
+    fun remove() {
+        viewModelScope.launch { library.remove(gameId) }
+    }
+
+    fun saveReview(rating: Int, text: String) {
+        val game = _ui.value.game ?: return
+        viewModelScope.launch {
+            library.saveReview(game.summary, rating.takeIf { it in 1..10 }, text)
+            _ui.update { it.copy(reviewSaved = true) }
+        }
+    }
+
+    private fun loadPrices(title: String) {
+        viewModelScope.launch {
+            _ui.update { it.copy(priceState = PriceState.Loading) }
+            try {
+                val quote = deals.quoteFor(title, gameId)
+                _ui.update { it.copy(priceState = PriceState.Ready(quote)) }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                _ui.update { it.copy(priceState = PriceState.Failed(error.toLoadError())) }
+            }
+        }
+    }
+
+    companion object {
+        fun factory(container: AppContainer, gameId: Long): ViewModelProvider.Factory =
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    return GameDetailViewModel(gameId, container.games, container.library, container.deals) as T
+                }
+            }
+    }
+}
