@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.FilterAlt
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material3.Button
@@ -74,6 +75,7 @@ import pl.sebastiankuzyk.playshelf.ui.components.GamePosterCard
 import pl.sebastiankuzyk.playshelf.ui.components.PosterFill
 import pl.sebastiankuzyk.playshelf.ui.components.ShelfChip
 import pl.sebastiankuzyk.playshelf.ui.deals.DealsScreen
+import pl.sebastiankuzyk.playshelf.ui.media.MediaScreen
 import pl.sebastiankuzyk.playshelf.ui.theme.ShelfColors
 import kotlin.math.roundToInt
 
@@ -82,7 +84,8 @@ import kotlin.math.roundToInt
 fun PulpitScreen(
     container: AppContainer,
     onOpenGame: (Long) -> Unit,
-    onOpenStatus: (GameStatus) -> Unit
+    onOpenStatus: (GameStatus) -> Unit,
+    onOpenTier: (Long) -> Unit
 ) {
     val userId = container.auth.currentUserId()
     val viewModel: PulpitViewModel = viewModel(
@@ -90,29 +93,34 @@ fun PulpitScreen(
         factory = PulpitViewModel.factory(container, userId)
     )
     val state by viewModel.ui.collectAsStateWithLifecycle()
-    var offers by rememberSaveable { mutableStateOf(false) }
+    var modeName by rememberSaveable { mutableStateOf(PulpitMode.Games.name) }
+    val mode = PulpitMode.entries.firstOrNull { it.name == modeName } ?: PulpitMode.Games
     var showFilter by rememberSaveable { mutableStateOf(false) }
     var reviewFor by remember { mutableStateOf<Long?>(null) }
     val reviewEntry = state.latest?.takeIf { it.gameId == reviewFor }
 
     Column(Modifier.fillMaxSize()) {
         TopBar(
-            offers = offers,
+            mode = mode,
             filterOn = state.filter.restrictsLists,
-            onGames = { offers = false },
-            onOffers = { offers = true },
+            onMode = { modeName = it.name },
             onFilter = { showFilter = true }
         )
-        if (offers) {
-            DealsScreen(
+        when (mode) {
+            PulpitMode.Offers -> DealsScreen(
                 container = container,
                 onOpenGame = onOpenGame,
                 embedded = true,
                 filter = state.filter,
                 modifier = Modifier.weight(1f)
             )
-        } else {
-            GamesBody(
+            PulpitMode.Media -> MediaScreen(
+                container = container,
+                onOpenGame = onOpenGame,
+                onOpenTier = onOpenTier,
+                modifier = Modifier.weight(1f)
+            )
+            PulpitMode.Games -> GamesBody(
                 state = state,
                 onOpenGame = onOpenGame,
                 onOpenStatus = onOpenStatus,
@@ -150,12 +158,13 @@ fun PulpitScreen(
     }
 }
 
+private enum class PulpitMode { Games, Offers, Media }
+
 @Composable
 private fun TopBar(
-    offers: Boolean,
+    mode: PulpitMode,
     filterOn: Boolean,
-    onGames: () -> Unit,
-    onOffers: () -> Unit,
+    onMode: (PulpitMode) -> Unit,
     onFilter: () -> Unit
 ) {
     Row(
@@ -166,25 +175,37 @@ private fun TopBar(
     ) {
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(50))
-                .background(ShelfColors.surface)
-                .padding(4.dp),
+                .weight(1f)
+                .horizontalScroll(rememberScrollState()),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ModeChip(
-                selected = !offers,
-                icon = Icons.Outlined.SportsEsports,
-                label = stringResource(R.string.pulpit_games),
-                onClick = onGames
-            )
-            ModeChip(
-                selected = offers,
-                icon = Icons.Outlined.LocalFireDepartment,
-                label = stringResource(R.string.pulpit_offers),
-                onClick = onOffers
-            )
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(ShelfColors.surface)
+                    .padding(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ModeChip(
+                    selected = mode == PulpitMode.Games,
+                    icon = Icons.Outlined.SportsEsports,
+                    label = stringResource(R.string.pulpit_games),
+                    onClick = { onMode(PulpitMode.Games) }
+                )
+                ModeChip(
+                    selected = mode == PulpitMode.Offers,
+                    icon = Icons.Outlined.LocalFireDepartment,
+                    label = stringResource(R.string.pulpit_offers),
+                    onClick = { onMode(PulpitMode.Offers) }
+                )
+                ModeChip(
+                    selected = mode == PulpitMode.Media,
+                    icon = Icons.Outlined.Forum,
+                    label = stringResource(R.string.pulpit_media),
+                    onClick = { onMode(PulpitMode.Media) }
+                )
+            }
         }
-        Spacer(Modifier.weight(1f))
         Spacer(Modifier.width(10.dp))
         Box(
             modifier = Modifier

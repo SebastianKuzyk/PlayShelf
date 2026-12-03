@@ -106,7 +106,8 @@ fun PlayShelfApp(container: AppContainer) {
                     PulpitScreen(
                         container = container,
                         onOpenGame = { id -> nav.navigate("game/$id") },
-                        onOpenStatus = { status -> nav.navigate("shelf/${status.storageKey}") }
+                        onOpenStatus = { status -> nav.navigate("shelf/${status.storageKey}") },
+                        onOpenTier = { id -> nav.navigate("tier/$id") }
                     )
                 }
                 composable("discover") {

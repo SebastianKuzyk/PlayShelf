@@ -8,6 +8,7 @@ import pl.sebastiankuzyk.playshelf.data.repository.CustomListRepository
 import pl.sebastiankuzyk.playshelf.data.repository.DealRepository
 import pl.sebastiankuzyk.playshelf.data.repository.GameRepository
 import pl.sebastiankuzyk.playshelf.data.repository.LibraryRepository
+import pl.sebastiankuzyk.playshelf.data.repository.MediaRepository
 import pl.sebastiankuzyk.playshelf.data.repository.TierRepository
 
 class PlayShelfApplication : Application() {
@@ -29,5 +30,6 @@ class AppContainer(application: Application) {
     val library = LibraryRepository(database.libraryDao())
     val tiers = TierRepository(database.tierDao())
     val customLists = CustomListRepository(database.customListDao())
+    val media = MediaRepository(database.mediaDao())
     val deals = DealRepository(Network.cheapShark(http), database.priceDao())
 }
