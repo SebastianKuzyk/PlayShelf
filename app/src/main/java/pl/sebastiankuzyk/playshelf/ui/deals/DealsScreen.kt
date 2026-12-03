@@ -36,9 +36,12 @@ import pl.sebastiankuzyk.playshelf.AppContainer
 import pl.sebastiankuzyk.playshelf.R
 import pl.sebastiankuzyk.playshelf.data.remote.CheapSharkLinks
 import pl.sebastiankuzyk.playshelf.domain.DealItem
+import pl.sebastiankuzyk.playshelf.domain.PulpitFilter
+import pl.sebastiankuzyk.playshelf.domain.fitsMinScore
 import pl.sebastiankuzyk.playshelf.domain.formatPrice
 import pl.sebastiankuzyk.playshelf.domain.formatSavings
 import pl.sebastiankuzyk.playshelf.domain.formatUsd
+import pl.sebastiankuzyk.playshelf.domain.matches
 import pl.sebastiankuzyk.playshelf.ui.components.CenteredProgress
 import pl.sebastiankuzyk.playshelf.ui.components.EmptyHint
 import pl.sebastiankuzyk.playshelf.ui.components.PosterFill
@@ -51,7 +54,10 @@ import kotlin.math.roundToInt
 @Composable
 fun DealsScreen(
     container: AppContainer,
-    onOpenGame: (Long) -> Unit
+    onOpenGame: (Long) -> Unit,
+    embedded: Boolean = false,
+    filter: PulpitFilter = PulpitFilter(),
+    modifier: Modifier = Modifier
 ) {
     val userId = container.auth.currentUserId()
     val viewModel: DealsViewModel = viewModel(
@@ -61,8 +67,41 @@ fun DealsScreen(
     val state by viewModel.ui.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-    LazyColumn(Modifier.fillMaxSize()) {
-        item {
+    val wishlist = state.wishlist.filter { it.entry.matches(filter) }
+    val free = state.free.filter { fitsMinScore(it.metacritic, filter.minScore) }
+    val cuts = state.cuts.filter { fitsMinScore(it.metacritic, filter.minScore) }
+
+    LazyColumn(modifier.fillMaxSize()) {
+        if (embedded) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (filter.restrictsOffers) {
+                        Text(
+                            text = stringResource(R.string.pulpit_offers_filter_note),
+                            color = ShelfColors.muted,
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 16.dp, end = 4.dp)
+                        )
+                    } else {
+                        Spacer(Modifier.weight(1f))
+                    }
+                    IconButton(onClick = viewModel::refresh) {
+                        Icon(
+                            Icons.Outlined.Refresh,
+                            contentDescription = stringResource(R.string.cd_refresh),
+                            tint = ShelfColors.text
+                        )
+                    }
+                }
+            }
+        }
+        if (!embedded) item {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -100,8 +139,17 @@ fun DealsScreen(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                 )
             }
+        } else if (wishlist.isEmpty() && !state.wishlistLoading) {
+            item {
+                Text(
+                    stringResource(R.string.pulpit_filter_empty),
+                    color = ShelfColors.muted,
+                    fontSize = 14.sp,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                )
+            }
         }
-        items(state.wishlist, key = { "wish-${it.entry.gameId}" }) { row ->
+        items(wishlist, key = { "wish-${it.entry.gameId}" }) { row ->
             val cheapest = row.quote?.offers?.minByOrNull { it.priceUsd }
             val price = when {
                 cheapest != null -> formatPrice(cheapest.priceUsd)
@@ -140,30 +188,30 @@ fun DealsScreen(
                     onAction = viewModel::refresh
                 )
             }
-            state.free.isEmpty() && !state.loadingDeals -> item {
+            free.isEmpty() && !state.loadingDeals -> item {
                 Text(
-                    stringResource(R.string.deals_empty),
+                    stringResource(if (state.free.isEmpty()) R.string.deals_empty else R.string.pulpit_filter_empty),
                     color = ShelfColors.muted,
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
             }
-            else -> items(state.free, key = { it.dealId }) { deal ->
+            else -> items(free, key = { it.dealId }) { deal ->
                 DealRow(deal) { context.openUrl(CheapSharkLinks.redirect(deal.dealId)) }
             }
         }
         item {
             SectionHeader(stringResource(R.string.deals_cuts), modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
         }
-        if (state.cuts.isEmpty() && !state.loadingDeals && state.dealsError == null) {
+        if (cuts.isEmpty() && !state.loadingDeals && state.dealsError == null) {
             item {
                 Text(
-                    stringResource(R.string.deals_empty),
+                    stringResource(if (state.cuts.isEmpty()) R.string.deals_empty else R.string.pulpit_filter_empty),
                     color = ShelfColors.muted,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                 )
             }
         }
-        items(state.cuts, key = { "cut-${it.dealId}" }) { deal ->
+        items(cuts, key = { "cut-${it.dealId}" }) { deal ->
             DealRow(deal) { context.openUrl(CheapSharkLinks.redirect(deal.dealId)) }
         }
         item { Spacer(Modifier.height(24.dp)) }

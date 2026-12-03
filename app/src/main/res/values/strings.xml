@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">PlayShelf</string>
 
+    <string name="nav_pulpit">Pulpit</string>
     <string name="nav_discover">Odkrywaj</string>
     <string name="nav_collection">Kolekcja</string>
     <string name="nav_deals">Okazje</string>
@@ -163,4 +164,35 @@
     <string name="error_rate">Za dużo zapytań naraz. Odczekaj chwilę i odśwież.</string>
     <string name="error_other">Nie udało się pobrać danych.</string>
     <string name="catalog_failed">Nie udało się wczytać katalogu</string>
+
+    <string name="pulpit_games">Gry</string>
+    <string name="pulpit_offers">Gorące oferty</string>
+    <string name="pulpit_playing">Gram teraz</string>
+    <string name="pulpit_wishlist">Do zagrania</string>
+    <string name="pulpit_playing_empty">Nie grasz teraz w nic. Ustaw status Gram teraz na stronie gry.</string>
+    <string name="pulpit_wishlist_empty">Lista „Chcę zagrać” jest pusta.</string>
+    <string name="pulpit_filter_empty">Żadna gra nie pasuje do filtra.</string>
+    <string name="pulpit_filter_waiting">Sprawdzam gatunki i daty…</string>
+    <string name="pulpit_stats_month">Ten miesiąc</string>
+    <string name="pulpit_stats_year">Ten rok</string>
+    <string name="pulpit_history">Historia</string>
+    <string name="pulpit_history_empty">Jeszcze nie ukończyłeś żadnej gry.</string>
+    <string name="pulpit_add_review">Dodaj opinię i ocenę</string>
+    <string name="pulpit_reviewed">Wystawiono opinię</string>
+    <string name="pulpit_recommendations">Rekomendacje</string>
+    <string name="pulpit_premieres">Premiery</string>
+    <string name="pulpit_catalog_empty">Nic tu teraz nie ma.</string>
+    <string name="pulpit_offers_filter_note">Gatunek, rok i dostępność filtrują listy gier. Tutaj zostaje ocena.</string>
+    <string name="filter_title">Filtr</string>
+    <string name="filter_genre">Gatunek</string>
+    <string name="filter_availability">Dostępność</string>
+    <string name="filter_year">Rok</string>
+    <string name="filter_score">Ocena</string>
+    <string name="filter_clear">Wyczyść</string>
+    <string name="filter_score_min">od %1$d</string>
+    <string name="completed_on">Ukończona %1$s</string>
+    <string name="cd_filter">Filtruj gry</string>
+    <string name="cd_complete">Oznacz jako ukończone</string>
+    <string name="cd_start">Zacznij grać</string>
+    <string name="cd_open_list">Otwórz listę</string>
 </resources>

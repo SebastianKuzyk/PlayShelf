@@ -32,7 +32,13 @@ data class LibraryEntryEntity(
     val userRating: Int?,
     val review: String?,
     val addedAt: Long,
-    val updatedAt: Long
+    val updatedAt: Long,
+    val released: String? = null,
+    val metacritic: Int? = null,
+    val genres: String? = null,
+    val platforms: String? = null,
+    val startedAt: Long? = null,
+    val completedAt: Long? = null
 )
 
 @Entity(

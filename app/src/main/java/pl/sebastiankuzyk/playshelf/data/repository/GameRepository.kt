@@ -63,7 +63,16 @@ class GameRepository(private val api: SteamApi) {
 }
 
 private fun SteamFeaturedList?.toSummaries(): List<GameSummary> {
-    return this?.items.orEmpty().mapNotNull { it.toSummary() }.distinctBy { it.id }.take(18)
+    val games = this?.items.orEmpty().mapNotNull { it.toSummary() }.distinctBy { it.id }
+    return games.withoutAddons().take(18)
+}
+
+private fun List<GameSummary>.withoutAddons(): List<GameSummary> {
+    val names = map { it.title.lowercase() }
+    return filter { game ->
+        val name = game.title.lowercase()
+        names.none { other -> other.length >= 4 && other != name && name.startsWith("$other ") }
+    }
 }
 
 private fun SteamFeaturedItem.toSummary(): GameSummary? {
@@ -104,7 +113,7 @@ private fun SteamSearchItem.toSummary(): GameSummary? {
 private fun SteamAppData.toDetails(appId: Long): GameDetails {
     val title = name?.takeIf { it.isNotBlank() } ?: "Gra $appId"
     val genres = genres.orEmpty().mapNotNull { named ->
-        named.description?.takeIf { it.isNotBlank() }?.let(::translateGenre)
+        named.description?.takeIf { it.isNotBlank() }?.let(::translateGenre)?.takeIf { it.isNotBlank() }
     }
     val platforms = buildList {
         if (platforms?.windows == true) add("PC")
