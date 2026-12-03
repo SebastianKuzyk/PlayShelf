@@ -1,0 +1,145 @@
+package pl.sebastiankuzyk.playshelf.ui.profile
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import pl.sebastiankuzyk.playshelf.AppContainer
+import pl.sebastiankuzyk.playshelf.R
+import pl.sebastiankuzyk.playshelf.data.remote.CheapSharkLinks
+import pl.sebastiankuzyk.playshelf.domain.GameStatus
+import pl.sebastiankuzyk.playshelf.domain.formatScore
+import pl.sebastiankuzyk.playshelf.domain.formatWhen
+import pl.sebastiankuzyk.playshelf.ui.components.InfoCard
+import pl.sebastiankuzyk.playshelf.ui.components.SectionHeader
+import pl.sebastiankuzyk.playshelf.ui.components.label
+import pl.sebastiankuzyk.playshelf.ui.components.openUrl
+import pl.sebastiankuzyk.playshelf.ui.theme.ShelfColors
+
+@Composable
+fun ProfileScreen(
+    container: AppContainer,
+    onOpenGame: (Long) -> Unit
+) {
+    val viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.factory(container))
+    val state by viewModel.ui.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val ratings = state.entries.mapNotNull { it.userRating }
+    val reviews = state.entries.count { !it.review.isNullOrBlank() }
+    val average = if (ratings.isEmpty()) "—" else formatScore(ratings.average())
+    val stats = GameStatus.entries.map { status ->
+        status.label() to state.entries.count { it.status == status }.toString()
+    } + listOf(
+        stringResource(R.string.profile_reviews) to reviews.toString(),
+        stringResource(R.string.profile_avg) to average,
+        stringResource(R.string.profile_lists) to state.tierLists.toString()
+    )
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = 24.dp)
+    ) {
+        Text(
+            stringResource(R.string.profile_title),
+            color = ShelfColors.text,
+            fontWeight = FontWeight.Black,
+            fontSize = 28.sp,
+            modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp)
+        )
+        Text(
+            stringResource(R.string.profile_subtitle),
+            color = ShelfColors.muted,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+        )
+        Spacer(Modifier.height(12.dp))
+        stats.chunked(2).forEach { row ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                row.forEach { (label, value) ->
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(ShelfColors.surface)
+                            .padding(14.dp)
+                    ) {
+                        Text(value, color = ShelfColors.text, fontWeight = FontWeight.Black, fontSize = 22.sp)
+                        Text(label, color = ShelfColors.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+        InfoCard(
+            title = if (state.hasRawgKey) stringResource(R.string.key_on) else stringResource(R.string.key_off),
+            body = if (state.hasRawgKey) stringResource(R.string.attribution_rawg) else stringResource(R.string.key_missing_body),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+        )
+        InfoCard(
+            title = stringResource(R.string.friends_title),
+            body = stringResource(R.string.friends_body),
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
+        SectionHeader(stringResource(R.string.profile_recent), modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
+        if (state.entries.isEmpty()) {
+            Text(
+                stringResource(R.string.profile_no_recent),
+                color = ShelfColors.muted,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+        } else {
+            state.entries.take(6).forEach { entry ->
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpenGame(entry.gameId) }
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                ) {
+                    Text(entry.title, color = ShelfColors.text, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        "${entry.status.label()} · ${formatWhen(entry.updatedAt)}",
+                        color = ShelfColors.muted,
+                        fontSize = 12.sp
+                    )
+                }
+            }
+        }
+        Row(Modifier.padding(horizontal = 4.dp, vertical = 8.dp)) {
+            TextButton(onClick = { context.openUrl(CheapSharkLinks.RAWG) }) {
+                Text(stringResource(R.string.attribution_rawg), color = ShelfColors.muted)
+            }
+            TextButton(onClick = { context.openUrl(CheapSharkLinks.HOME) }) {
+                Text(stringResource(R.string.attribution_cheap), color = ShelfColors.muted)
+            }
+        }
+    }
+}
