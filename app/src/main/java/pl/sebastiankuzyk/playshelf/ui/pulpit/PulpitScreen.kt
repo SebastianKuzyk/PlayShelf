@@ -36,6 +36,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -65,6 +67,7 @@ import pl.sebastiankuzyk.playshelf.R
 import pl.sebastiankuzyk.playshelf.domain.GameStatus
 import pl.sebastiankuzyk.playshelf.domain.GameSummary
 import pl.sebastiankuzyk.playshelf.domain.LibraryEntry
+import pl.sebastiankuzyk.playshelf.domain.pickOne
 import pl.sebastiankuzyk.playshelf.domain.formatDay
 import pl.sebastiankuzyk.playshelf.domain.hasReview
 import pl.sebastiankuzyk.playshelf.domain.polishCount
@@ -170,8 +173,8 @@ fun PulpitScreen(
         ReviewDialog(
             entry = reviewEntry,
             onDismiss = { reviewFor = null },
-            onSave = { rating, text ->
-                viewModel.saveReview(reviewEntry, rating, text)
+            onSave = { rating, text, spoiler ->
+                viewModel.saveReview(reviewEntry, rating, text, spoiler)
                 reviewFor = null
             }
         )
@@ -286,6 +289,47 @@ private fun GamesBody(
     onReview: (LibraryEntry) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var showPick by remember { mutableStateOf(false) }
+    var picked by remember { mutableStateOf<LibraryEntry?>(null) }
+    if (showPick) {
+        val choice = picked
+        Dialog(onDismissRequest = { showPick = false }) {
+            Column(
+                Modifier
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(ShelfColors.surface)
+                    .padding(16.dp)
+            ) {
+                Text(stringResource(R.string.pulpit_shuffle), color = ShelfColors.text, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(
+                    text = choice?.title ?: stringResource(R.string.pulpit_shuffle_empty),
+                    color = if (choice == null) ShelfColors.muted else ShelfColors.text,
+                    modifier = Modifier.padding(top = 12.dp, bottom = 12.dp)
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = { showPick = false }) {
+                        Text(stringResource(R.string.close), color = ShelfColors.muted)
+                    }
+                    if (choice != null) {
+                        TextButton(onClick = {
+                            picked = pickOne(state.wishlist, kotlin.random.Random.nextInt())
+                        }) {
+                            Text(stringResource(R.string.pulpit_shuffle_again), color = ShelfColors.accent)
+                        }
+                        Button(
+                            onClick = {
+                                showPick = false
+                                onOpenGame(choice.gameId)
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = ShelfColors.accent, contentColor = ShelfColors.text)
+                        ) {
+                            Text(stringResource(R.string.year_open))
+                        }
+                    }
+                }
+            }
+        }
+    }
     BoxWithConstraints(modifier.fillMaxSize()) {
         val playingWidth = ((maxWidth - 32.dp - 12.dp) / 2.05f).coerceIn(150.dp, 220.dp)
         val narrowWidth = ((maxWidth - 32.dp - 24.dp) / 3.35f).coerceIn(96.dp, 124.dp)
@@ -312,7 +356,33 @@ private fun GamesBody(
             }
 
             Spacer(Modifier.height(18.dp))
+            PulpitHeader(stringResource(R.string.pulpit_up_next))
+            if (state.upNext.isNotEmpty()) {
+                LibraryStrip(state.upNext, narrowWidth, onOpenGame, actionBelow = true) { entry ->
+                    RoundAction(Icons.Outlined.Add, stringResource(R.string.cd_start)) {
+                        onStart(entry)
+                    }
+                }
+            } else {
+                RowMessage(
+                    rawCount = 0,
+                    filterOn = state.filter.restrictsLists,
+                    enriching = state.enriching,
+                    emptyText = stringResource(R.string.pulpit_up_next_empty)
+                )
+            }
+
+            Spacer(Modifier.height(18.dp))
             PulpitHeader(stringResource(R.string.pulpit_wishlist)) { onOpenStatus(GameStatus.WISHLIST) }
+            TextButton(
+                onClick = {
+                    picked = pickOne(state.wishlist, kotlin.random.Random.nextInt())
+                    showPick = true
+                },
+                modifier = Modifier.padding(horizontal = 8.dp)
+            ) {
+                Text(stringResource(R.string.pulpit_shuffle), color = ShelfColors.accent)
+            }
             if (state.wishlist.isNotEmpty()) {
                 LibraryStrip(state.wishlist, narrowWidth, onOpenGame, actionBelow = true) { entry ->
                     RoundAction(Icons.Outlined.Add, stringResource(R.string.cd_start)) {
@@ -744,9 +814,10 @@ private fun ChipWrap(options: List<String>, selected: Set<String>, onToggle: (St
 }
 
 @Composable
-private fun ReviewDialog(entry: LibraryEntry, onDismiss: () -> Unit, onSave: (Int, String) -> Unit) {
+private fun ReviewDialog(entry: LibraryEntry, onDismiss: () -> Unit, onSave: (Int, String, Boolean) -> Unit) {
     var rating by rememberSaveable(entry.gameId) { mutableIntStateOf(entry.userRating ?: 0) }
     var text by rememberSaveable(entry.gameId) { mutableStateOf(entry.review.orEmpty()) }
+    var spoiler by rememberSaveable(entry.gameId) { mutableStateOf(entry.reviewSpoiler) }
     Dialog(onDismissRequest = onDismiss) {
         Column(
             Modifier
@@ -780,13 +851,21 @@ private fun ReviewDialog(entry: LibraryEntry, onDismiss: () -> Unit, onSave: (In
                 placeholder = { Text(stringResource(R.string.review_hint)) },
                 minLines = 3
             )
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                Text(stringResource(R.string.review_spoiler), color = ShelfColors.text, modifier = Modifier.weight(1f))
+                Switch(
+                    checked = spoiler,
+                    onCheckedChange = { spoiler = it },
+                    colors = SwitchDefaults.colors(checkedTrackColor = ShelfColors.accent)
+                )
+            }
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = onDismiss) {
                     Text(stringResource(R.string.cancel), color = ShelfColors.muted)
                 }
                 Button(
-                    onClick = { onSave(rating, text) },
+                    onClick = { onSave(rating, text, spoiler) },
                     enabled = rating in 1..10,
                     colors = ButtonDefaults.buttonColors(containerColor = ShelfColors.accent, contentColor = ShelfColors.text)
                 ) {

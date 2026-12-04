@@ -40,7 +40,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import pl.sebastiankuzyk.playshelf.R
 import pl.sebastiankuzyk.playshelf.domain.SaleHit
-import pl.sebastiankuzyk.playshelf.domain.formatPrice
+import pl.sebastiankuzyk.playshelf.domain.formatMoney
+import pl.sebastiankuzyk.playshelf.domain.formatPln
+import pl.sebastiankuzyk.playshelf.ui.LocalPlnRate
 import pl.sebastiankuzyk.playshelf.domain.formatSavings
 import pl.sebastiankuzyk.playshelf.domain.formatUsd
 import pl.sebastiankuzyk.playshelf.domain.steamCovers
@@ -119,6 +121,11 @@ fun SaleDialog(
                         color = ShelfColors.muted,
                         fontSize = 13.sp
                     )
+                    Text(
+                        stringResource(R.string.sales_no_end),
+                        color = ShelfColors.muted,
+                        fontSize = 12.sp
+                    )
                 }
                 IconButton(onClick = onRefresh) {
                     Icon(
@@ -162,6 +169,7 @@ fun SaleDialog(
 
 @Composable
 private fun SaleRow(hit: SaleHit, onClick: () -> Unit) {
+    val rate = LocalPlnRate.current
     val (portrait, fallback) = steamCovers(hit.gameId, hit.coverUrl)
     Row(
         modifier = Modifier
@@ -191,20 +199,40 @@ private fun SaleRow(hit: SaleHit, onClick: () -> Unit) {
             Text(hit.storeName, color = ShelfColors.muted, fontSize = 12.sp)
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
                 Text(
-                    formatPrice(hit.salePriceUsd),
+                    formatMoney(hit.salePriceUsd, rate),
                     color = ShelfColors.text,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
                 )
                 if (hit.normalPriceUsd > hit.salePriceUsd) {
                     Text(
-                        formatUsd(hit.normalPriceUsd),
+                        formatMoney(hit.normalPriceUsd, rate),
                         color = ShelfColors.muted,
                         fontSize = 12.sp,
                         textDecoration = TextDecoration.LineThrough,
                         modifier = Modifier.padding(start = 8.dp)
                     )
                 }
+            }
+            hit.cheapestEverUsd?.let { ever ->
+                Text(
+                    stringResource(R.string.sales_low, formatMoney(ever, rate)),
+                    color = ShelfColors.muted,
+                    fontSize = 12.sp
+                )
+            }
+            when {
+                hit.belowAlert -> Text(
+                    stringResource(R.string.sales_below),
+                    color = ShelfColors.success,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                hit.alertMaxPln != null -> Text(
+                    stringResource(R.string.sales_threshold, formatPln(hit.alertMaxPln)),
+                    color = ShelfColors.muted,
+                    fontSize = 12.sp
+                )
             }
         }
         Text(

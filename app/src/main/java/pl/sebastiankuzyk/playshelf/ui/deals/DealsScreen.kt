@@ -38,7 +38,8 @@ import pl.sebastiankuzyk.playshelf.data.remote.CheapSharkLinks
 import pl.sebastiankuzyk.playshelf.domain.DealItem
 import pl.sebastiankuzyk.playshelf.domain.PulpitFilter
 import pl.sebastiankuzyk.playshelf.domain.fitsMinScore
-import pl.sebastiankuzyk.playshelf.domain.formatPrice
+import pl.sebastiankuzyk.playshelf.domain.formatMoney
+import pl.sebastiankuzyk.playshelf.ui.LocalPlnRate
 import pl.sebastiankuzyk.playshelf.domain.formatSavings
 import pl.sebastiankuzyk.playshelf.domain.formatUsd
 import pl.sebastiankuzyk.playshelf.domain.matches
@@ -150,9 +151,10 @@ fun DealsScreen(
             }
         }
         items(wishlist, key = { "wish-${it.entry.gameId}" }) { row ->
+            val rate = LocalPlnRate.current
             val cheapest = row.quote?.offers?.minByOrNull { it.priceUsd }
             val price = when {
-                cheapest != null -> formatPrice(cheapest.priceUsd)
+                cheapest != null -> formatMoney(cheapest.priceUsd, rate)
                 row.failed -> stringResource(R.string.error_offline)
                 row.quote == null && !state.wishlistLoading -> stringResource(R.string.no_offer)
                 else -> stringResource(R.string.prices_loading)
@@ -220,6 +222,7 @@ fun DealsScreen(
 
 @Composable
 private fun DealRow(deal: DealItem, onClick: () -> Unit) {
+    val rate = LocalPlnRate.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -240,14 +243,14 @@ private fun DealRow(deal: DealItem, onClick: () -> Unit) {
             Text(deal.storeName, color = ShelfColors.muted, fontSize = 12.sp)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = if (deal.salePriceUsd <= 0.0) stringResource(R.string.free) else formatUsd(deal.salePriceUsd),
+                    text = if (deal.salePriceUsd <= 0.0) stringResource(R.string.free) else formatMoney(deal.salePriceUsd, rate),
                     color = ShelfColors.text,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
                 )
                 if (deal.normalPriceUsd > deal.salePriceUsd) {
                     Text(
-                        text = formatUsd(deal.normalPriceUsd),
+                        text = formatMoney(deal.normalPriceUsd, rate),
                         color = ShelfColors.muted,
                         fontSize = 12.sp,
                         textDecoration = TextDecoration.LineThrough,

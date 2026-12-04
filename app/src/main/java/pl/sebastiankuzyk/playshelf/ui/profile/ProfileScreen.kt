@@ -14,8 +14,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,7 +44,9 @@ import pl.sebastiankuzyk.playshelf.data.remote.CheapSharkLinks
 import pl.sebastiankuzyk.playshelf.domain.GameStatus
 import pl.sebastiankuzyk.playshelf.domain.formatScore
 import pl.sebastiankuzyk.playshelf.domain.formatWhen
+import pl.sebastiankuzyk.playshelf.domain.steamCovers
 import pl.sebastiankuzyk.playshelf.ui.components.InfoCard
+import pl.sebastiankuzyk.playshelf.ui.components.PosterFill
 import pl.sebastiankuzyk.playshelf.ui.components.SectionHeader
 import pl.sebastiankuzyk.playshelf.ui.components.label
 import pl.sebastiankuzyk.playshelf.ui.components.openUrl
@@ -50,7 +56,8 @@ import pl.sebastiankuzyk.playshelf.ui.theme.ShelfColors
 fun ProfileScreen(
     container: AppContainer,
     onOpenGame: (Long) -> Unit,
-    onOpenFriend: (Long) -> Unit
+    onOpenFriend: (Long) -> Unit,
+    onOpenYear: () -> Unit
 ) {
     val userId = container.auth.currentUserId()
     val viewModel: ProfileViewModel = viewModel(
@@ -63,6 +70,14 @@ fun ProfileScreen(
     val reviews = state.entries.count { !it.review.isNullOrBlank() }
     val average = if (ratings.isEmpty()) "—" else formatScore(ratings.average())
     var friendsTab by rememberSaveable { mutableStateOf(false) }
+    var steamOpen by rememberSaveable { mutableStateOf(false) }
+    var steamName by rememberSaveable { mutableStateOf("") }
+    val exportFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) viewModel.writeExport(context.contentResolver, uri)
+    }
+    val importFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.readImport(context.contentResolver, uri)
+    }
     val stats = GameStatus.entries.map { status ->
         status.label() to state.entries.count { it.status == status }.toString()
     } + listOf(
@@ -94,6 +109,42 @@ fun ProfileScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = 24.dp)
         ) {
+        val favorites = state.entries.filter { it.favoriteRank != null }.sortedBy { it.favoriteRank }
+        Text(
+            stringResource(R.string.favorites_title),
+            color = ShelfColors.text,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+        )
+        if (favorites.isEmpty()) {
+            Text(
+                stringResource(R.string.favorites_empty),
+                color = ShelfColors.muted,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+            )
+        } else {
+            Row(
+                Modifier
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                favorites.take(5).forEach { entry ->
+                    val (portrait, fallback) = steamCovers(entry.gameId, entry.coverUrl)
+                    PosterFill(
+                        title = entry.title,
+                        coverUrl = portrait,
+                        fallbackUrl = fallback,
+                        modifier = Modifier
+                            .width(72.dp)
+                            .height(108.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { onOpenGame(entry.gameId) }
+                    )
+                }
+            }
+        }
         Text(
             stringResource(R.string.profile_subtitle),
             color = ShelfColors.muted,
@@ -127,6 +178,49 @@ fun ProfileScreen(
             body = state.email.ifBlank { stringResource(R.string.profile_subtitle) },
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
         )
+        TextButton(onClick = onOpenYear, modifier = Modifier.padding(horizontal = 8.dp)) {
+            Text(stringResource(R.string.year_open_screen), color = ShelfColors.accent)
+        }
+        TextButton(
+            onClick = { exportFile.launch("playshelf.json") },
+            enabled = !state.busy,
+            modifier = Modifier.padding(horizontal = 8.dp)
+        ) {
+            Text(stringResource(R.string.backup_export), color = ShelfColors.text)
+        }
+        TextButton(
+            onClick = { importFile.launch(arrayOf("application/json", "text/plain", "*/*")) },
+            enabled = !state.busy,
+            modifier = Modifier.padding(horizontal = 8.dp)
+        ) {
+            Text(stringResource(R.string.backup_import), color = ShelfColors.text)
+        }
+        TextButton(
+            onClick = { steamOpen = !steamOpen },
+            enabled = !state.busy,
+            modifier = Modifier.padding(horizontal = 8.dp)
+        ) {
+            Text(stringResource(R.string.steam_import), color = ShelfColors.text)
+        }
+        if (steamOpen) {
+            OutlinedTextField(
+                value = steamName,
+                onValueChange = { steamName = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                singleLine = true,
+                placeholder = { Text(stringResource(R.string.steam_hint)) }
+            )
+            TextButton(
+                onClick = { viewModel.importSteam(steamName) },
+                enabled = !state.busy,
+                modifier = Modifier.padding(horizontal = 8.dp)
+            ) {
+                Text(stringResource(R.string.steam_go), color = ShelfColors.accent)
+            }
+        }
+        ProfileNoteText(state.note)
         Button(
             onClick = viewModel::logout,
             modifier = Modifier
@@ -175,6 +269,21 @@ fun ProfileScreen(
         }
         }
     }
+}
+
+@Composable
+private fun ProfileNoteText(note: ProfileNote) {
+    val text = when (note) {
+        ProfileNote.None -> return
+        ProfileNote.Exported -> stringResource(R.string.backup_exported)
+        is ProfileNote.Imported -> stringResource(R.string.backup_imported, note.games, note.follows)
+        ProfileNote.ImportBroken -> stringResource(R.string.backup_broken)
+        is ProfileNote.SteamAdded -> stringResource(R.string.steam_added, note.added, note.skipped)
+        ProfileNote.SteamEmpty -> stringResource(R.string.steam_empty)
+        ProfileNote.SteamBlocked -> stringResource(R.string.steam_blocked)
+        ProfileNote.SteamBadName -> stringResource(R.string.steam_bad_name)
+    }
+    Text(text, color = ShelfColors.muted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
 }
 
 @Composable

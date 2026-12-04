@@ -156,6 +156,11 @@ class DealRepository(
             }
         }
         val best = bestPromotion(offers)
+        val ever = if (best != null) {
+            runCatching { quoteFor(game.title, game.gameId)?.cheapestEverUsd }.getOrNull()
+        } else {
+            null
+        }
         val hit = best?.let {
             SaleHit(
                 gameId = game.gameId,
@@ -164,7 +169,8 @@ class DealRepository(
                 storeName = it.storeName,
                 salePriceUsd = it.salePriceUsd,
                 normalPriceUsd = it.normalPriceUsd,
-                savingsPercent = promotionPercent(it)
+                savingsPercent = promotionPercent(it),
+                cheapestEverUsd = ever
             )
         }
         saleCache[game.gameId] = CachedSale(hit, now)

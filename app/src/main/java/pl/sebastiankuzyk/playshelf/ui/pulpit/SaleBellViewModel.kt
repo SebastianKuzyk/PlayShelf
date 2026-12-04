@@ -16,12 +16,15 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import pl.sebastiankuzyk.playshelf.AppContainer
+import pl.sebastiankuzyk.playshelf.data.repository.AlertRepository
 import pl.sebastiankuzyk.playshelf.data.repository.CustomListRepository
 import pl.sebastiankuzyk.playshelf.data.repository.DealRepository
 import pl.sebastiankuzyk.playshelf.data.repository.LibraryRepository
+import pl.sebastiankuzyk.playshelf.data.repository.RateRepository
 import pl.sebastiankuzyk.playshelf.data.repository.TierRepository
 import pl.sebastiankuzyk.playshelf.domain.OwnedGame
 import pl.sebastiankuzyk.playshelf.domain.SaleHit
+import pl.sebastiankuzyk.playshelf.domain.belowPriceAlert
 
 data class SaleUi(
     val hits: List<SaleHit> = emptyList(),
@@ -34,6 +37,8 @@ class SaleBellViewModel(
     library: LibraryRepository,
     customLists: CustomListRepository,
     tiers: TierRepository,
+    alerts: AlertRepository,
+    rates: RateRepository,
     userId: Long
 ) : ViewModel() {
     private val hits = MutableStateFlow<List<SaleHit>>(emptyList())
@@ -42,8 +47,24 @@ class SaleBellViewModel(
     private var owned: List<OwnedGame> = emptyList()
     private var job: Job? = null
 
-    val ui: StateFlow<SaleUi> = combine(hits, loading, failed) { found, busy, broke ->
-        SaleUi(hits = found, loading = busy, failed = broke)
+    val ui: StateFlow<SaleUi> = combine(
+        hits,
+        loading,
+        failed,
+        alerts.observeAll(userId),
+        rates.usdPln
+    ) { found, busy, broke, alertMap, usdRate ->
+        SaleUi(
+            hits = found.map { hit ->
+                val max = alertMap[hit.gameId]
+                hit.copy(
+                    alertMaxPln = max,
+                    belowAlert = belowPriceAlert(hit.salePriceUsd, usdRate, max)
+                )
+            },
+            loading = busy,
+            failed = broke
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SaleUi())
 
     init {
@@ -125,6 +146,8 @@ class SaleBellViewModel(
                         container.library,
                         container.customLists,
                         container.tiers,
+                        container.alerts,
+                        container.rates,
                         userId
                     ) as T
                 }

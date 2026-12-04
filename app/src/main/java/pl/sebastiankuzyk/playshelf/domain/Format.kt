@@ -19,6 +19,23 @@ fun formatUsd(value: Double): String {
     return "${fmt.format(value)} USD"
 }
 
+fun formatPln(value: Double): String {
+    val symbols = DecimalFormatSymbols(polish)
+    val fmt = DecimalFormat("#,##0.00", symbols)
+    return "${fmt.format(value)} zł"
+}
+
+fun formatMoney(usd: Double, usdToPln: Double?): String {
+    if (usd <= 0.0) return "Za darmo"
+    val rate = usdToPln
+    return if (rate != null && rate > 0.0) formatPln(usd * rate) else formatUsd(usd)
+}
+
+fun formatHours(hours: Double): String {
+    val symbols = DecimalFormatSymbols(polish)
+    return "${DecimalFormat("#,##0.0", symbols).format(hours)} godz."
+}
+
 fun formatPrice(value: Double): String = if (value <= 0.0) "Za darmo" else formatUsd(value)
 
 fun formatSavings(percent: Double): String = "−${percent.roundToInt()}%"

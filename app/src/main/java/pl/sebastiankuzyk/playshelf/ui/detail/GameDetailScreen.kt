@@ -29,6 +29,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -57,7 +59,11 @@ import pl.sebastiankuzyk.playshelf.R
 import pl.sebastiankuzyk.playshelf.data.remote.CheapSharkLinks
 import pl.sebastiankuzyk.playshelf.domain.DetailNote
 import pl.sebastiankuzyk.playshelf.domain.GameStatus
-import pl.sebastiankuzyk.playshelf.domain.formatPrice
+import pl.sebastiankuzyk.playshelf.domain.BeatTimes
+import pl.sebastiankuzyk.playshelf.domain.formatHours
+import pl.sebastiankuzyk.playshelf.domain.formatMoney
+import pl.sebastiankuzyk.playshelf.domain.formatPln
+import pl.sebastiankuzyk.playshelf.ui.LocalPlnRate
 import pl.sebastiankuzyk.playshelf.domain.formatRelease
 import pl.sebastiankuzyk.playshelf.domain.formatSavings
 import pl.sebastiankuzyk.playshelf.domain.formatScore
@@ -93,6 +99,7 @@ fun GameDetailScreen(
         factory = GameDetailViewModel.factory(container, userId, gameId)
     )
     val state by viewModel.ui.collectAsStateWithLifecycle()
+    val rate = LocalPlnRate.current
     val context = LocalContext.current
     val game = state.game
 
@@ -178,6 +185,7 @@ fun GameDetailScreen(
                     )
                 }
                 ScoreRow(game.summary.rating, game.summary.metacritic, game.playtimeHours)
+                BeatRow(state.beat, state.beatChecked)
                 if (game.summary.platforms.isNotEmpty()) {
                     MetaLine(stringResource(R.string.platforms), game.summary.platforms.take(6).joinToString(" · "))
                 }
@@ -204,6 +212,39 @@ fun GameDetailScreen(
                             selectedColor = status.color()
                         )
                     }
+                }
+                Row(
+                    Modifier
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ShelfChip(
+                        text = stringResource(if (entry?.upNext == true) R.string.up_next_on else R.string.up_next_off),
+                        selected = entry?.upNext == true,
+                        onClick = viewModel::toggleUpNext
+                    )
+                    val rank = entry?.favoriteRank
+                    ShelfChip(
+                        text = if (rank != null) stringResource(R.string.favorite_on, rank) else stringResource(R.string.favorite_off),
+                        selected = rank != null,
+                        onClick = viewModel::toggleFavorite
+                    )
+                }
+                when (state.hint) {
+                    ShelfHint.FavoritesFull -> Text(
+                        stringResource(R.string.favorite_full),
+                        color = ShelfColors.wishlist,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                    ShelfHint.UpNextFull -> Text(
+                        stringResource(R.string.up_next_full),
+                        color = ShelfColors.wishlist,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                    ShelfHint.None -> Unit
                 }
                 if (entry != null) {
                     TextButton(onClick = viewModel::remove, modifier = Modifier.padding(horizontal = 8.dp)) {
@@ -264,6 +305,7 @@ fun GameDetailScreen(
                         inactiveTrackColor = ShelfColors.surfaceHigh
                     )
                 )
+                var spoiler by remember(entry?.gameId, entry?.reviewSpoiler) { mutableStateOf(entry?.reviewSpoiler == true) }
                 OutlinedTextField(
                     value = review,
                     onValueChange = { review = it },
@@ -276,6 +318,17 @@ fun GameDetailScreen(
                     shape = RoundedCornerShape(12.dp),
                     colors = fieldColors()
                 )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                ) {
+                    Text(stringResource(R.string.review_spoiler), color = ShelfColors.text, modifier = Modifier.weight(1f))
+                    Switch(
+                        checked = spoiler,
+                        onCheckedChange = { spoiler = it },
+                        colors = SwitchDefaults.colors(checkedTrackColor = ShelfColors.accent)
+                    )
+                }
                 Text(
                     stringResource(R.string.review_adds_backlog),
                     color = ShelfColors.muted,
@@ -283,7 +336,7 @@ fun GameDetailScreen(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                 )
                 Button(
-                    onClick = { viewModel.saveReview(rating, review) },
+                    onClick = { viewModel.saveReview(rating, review, spoiler) },
                     modifier = Modifier.padding(horizontal = 16.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = ShelfColors.accent, contentColor = Color.White)
                 ) {
@@ -358,8 +411,8 @@ fun GameDetailScreen(
                             val ever = quote.cheapestEverUsd
                             if (ever != null) {
                                 val label = quote.cheapestEverEpochSec?.let { seconds ->
-                                    stringResource(R.string.cheapest_ever_date, formatUsd(ever), formatWhen(seconds * 1000))
-                                } ?: stringResource(R.string.cheapest_ever, formatUsd(ever))
+                                    stringResource(R.string.cheapest_ever_date, formatMoney(ever, rate), formatWhen(seconds * 1000))
+                                } ?: stringResource(R.string.cheapest_ever, formatMoney(ever, rate))
                                 Text(label, color = ShelfColors.text, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                             }
                             quote.offers.forEach { offer ->
@@ -372,11 +425,11 @@ fun GameDetailScreen(
                                     Column(Modifier.weight(1f)) {
                                         Text(offer.storeName, color = ShelfColors.text, fontWeight = FontWeight.SemiBold)
                                         Row {
-                                            Text(formatPrice(offer.priceUsd), color = ShelfColors.text, fontWeight = FontWeight.Bold)
+                                            Text(formatMoney(offer.priceUsd, rate), color = ShelfColors.text, fontWeight = FontWeight.Bold)
                                             val retail = offer.retailUsd
                                             if (retail != null && retail > offer.priceUsd) {
                                                 Text(
-                                                    formatUsd(retail),
+                                                    formatMoney(retail, rate),
                                                     color = ShelfColors.muted,
                                                     fontSize = 12.sp,
                                                     textDecoration = TextDecoration.LineThrough,
@@ -398,6 +451,11 @@ fun GameDetailScreen(
                         }
                     }
                 }
+                AlertEditor(
+                    current = state.alertPln,
+                    onSave = viewModel::saveAlert,
+                    onClear = viewModel::clearAlert
+                )
                 SectionHeader(stringResource(R.string.price_history), modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
                 if (state.history.isEmpty()) {
                     Text(
@@ -409,7 +467,7 @@ fun GameDetailScreen(
                 } else {
                     state.history.take(8).forEach { snap ->
                         Text(
-                            "${snap.storeName} · ${formatUsd(snap.priceUsd)} · ${formatWhen(snap.fetchedAt)}",
+                            "${snap.storeName} · ${formatMoney(snap.priceUsd, rate)} · ${formatWhen(snap.fetchedAt)}",
                             color = ShelfColors.text,
                             fontSize = 13.sp,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 3.dp)
@@ -429,6 +487,79 @@ fun GameDetailScreen(
                 TextButton(onClick = { context.openUrl(CheapSharkLinks.steamApp(game.summary.id)) }) {
                     Text(stringResource(R.string.attribution_steam), color = ShelfColors.muted)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BeatRow(times: BeatTimes?, checked: Boolean) {
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Text(stringResource(R.string.beat_title), color = ShelfColors.text, fontWeight = FontWeight.SemiBold)
+        when {
+            times != null -> Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(top = 6.dp)) {
+                BeatCell(stringResource(R.string.beat_main), times.mainHours)
+                BeatCell(stringResource(R.string.beat_extra), times.extraHours)
+                BeatCell(stringResource(R.string.beat_full), times.completeHours)
+            }
+            !checked -> Text(stringResource(R.string.beat_loading), color = ShelfColors.muted, fontSize = 13.sp)
+            else -> Text(stringResource(R.string.beat_empty), color = ShelfColors.muted, fontSize = 13.sp)
+        }
+    }
+}
+
+@Composable
+private fun BeatCell(label: String, hours: Double?) {
+    Column {
+        Text(label, color = ShelfColors.muted, fontSize = 12.sp)
+        Text(
+            hours?.let { formatHours(it) } ?: "—",
+            color = ShelfColors.text,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
+private fun AlertEditor(current: Double?, onSave: (String) -> Unit, onClear: () -> Unit) {
+    var draft by remember(current) { mutableStateOf(current?.let { formatPln(it).removeSuffix(" zł") }.orEmpty()) }
+    val permission = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { onSave(draft) }
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Text(stringResource(R.string.alert_title), color = ShelfColors.text, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.alert_body), color = ShelfColors.muted, fontSize = 12.sp)
+        if (current != null) {
+            Text(
+                stringResource(R.string.alert_set, formatPln(current)),
+                color = ShelfColors.success,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+            OutlinedTextField(
+                value = draft,
+                onValueChange = { draft = it },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                placeholder = { Text(stringResource(R.string.alert_hint)) },
+                shape = RoundedCornerShape(12.dp),
+                colors = fieldColors()
+            )
+            TextButton(onClick = {
+                if (android.os.Build.VERSION.SDK_INT >= 33) {
+                    permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    onSave(draft)
+                }
+            }) {
+                Text(stringResource(R.string.alert_save), color = ShelfColors.accent)
+            }
+        }
+        if (current != null) {
+            TextButton(onClick = onClear) {
+                Text(stringResource(R.string.alert_clear), color = ShelfColors.muted)
             }
         }
     }

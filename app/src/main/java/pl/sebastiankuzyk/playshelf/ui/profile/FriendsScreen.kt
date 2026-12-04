@@ -29,6 +29,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -226,7 +230,16 @@ fun FriendProfileScreen(
                                 Text(stringResource(R.string.media_score, score), color = ShelfColors.wishlist, fontSize = 13.sp)
                             }
                             entry.review?.takeIf { it.isNotBlank() }?.let { text ->
-                                Text(text, color = ShelfColors.text, fontSize = 14.sp)
+                                key(entry.gameId) {
+                                var shown by remember(entry.updatedAt) { mutableStateOf(!entry.reviewSpoiler) }
+                                if (shown) {
+                                    Text(text, color = ShelfColors.text, fontSize = 14.sp)
+                                } else {
+                                    TextButton(onClick = { shown = true }) {
+                                        Text(stringResource(R.string.review_show_spoiler), color = ShelfColors.wishlist)
+                                    }
+                                }
+                                }
                             }
                         }
                     }

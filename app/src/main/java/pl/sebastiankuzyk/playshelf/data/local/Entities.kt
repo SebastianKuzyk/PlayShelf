@@ -55,7 +55,10 @@ data class LibraryEntryEntity(
     val genres: String? = null,
     val platforms: String? = null,
     val startedAt: Long? = null,
-    val completedAt: Long? = null
+    val completedAt: Long? = null,
+    val upNext: Int = 0,
+    val favoriteRank: Int? = null,
+    val reviewSpoiler: Int = 0
 )
 
 @Entity(
@@ -185,7 +188,38 @@ data class OpinionRow(
     val updatedAt: Long,
     val likeCount: Int,
     val liked: Int,
-    val commentCount: Int
+    val commentCount: Int,
+    val reviewSpoiler: Int
+)
+
+data class ActivityRow(
+    val authorName: String,
+    val gameId: Long,
+    val title: String,
+    val coverUrl: String?,
+    val startedAt: Long?,
+    val completedAt: Long?
+)
+
+@Entity(
+    tableName = "time_to_beat"
+)
+data class TimeToBeatEntity(
+    @PrimaryKey val gameId: Long,
+    val mainHours: Double?,
+    val extraHours: Double?,
+    val completeHours: Double?,
+    val fetchedAt: Long
+)
+
+@Entity(
+    tableName = "price_alerts",
+    primaryKeys = ["userId", "gameId"]
+)
+data class PriceAlertEntity(
+    val userId: Long,
+    val gameId: Long,
+    val maxPln: Double
 )
 
 data class CommentRow(

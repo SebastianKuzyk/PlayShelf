@@ -42,6 +42,7 @@ data class PulpitUi(
     val playing: List<LibraryEntry> = emptyList(),
     val wishlistAll: Int = 0,
     val wishlist: List<LibraryEntry> = emptyList(),
+    val upNext: List<LibraryEntry> = emptyList(),
     val stats: PulpitStats = PulpitStats(0, 0, 0),
     val historyAll: Int = 0,
     val latest: LibraryEntry? = null,
@@ -86,6 +87,7 @@ class PulpitViewModel(
         enriching
     ) { entries, shelf, known, active, busy ->
         val playingSource = entries.filter { it.status == GameStatus.PLAYING }
+        val nextSource = entries.filter { it.upNext }
         val wishlistSource = entries.filter { it.status == GameStatus.WISHLIST }
         val completedSource = entries.filter { it.status == GameStatus.COMPLETED }
         val visibleEntries = entries.filter { it.matches(active) }
@@ -113,6 +115,7 @@ class PulpitViewModel(
             playing = playingSource.filter { it.matches(active) },
             wishlistAll = wishlistSource.size,
             wishlist = wishlistSource.filter { it.matches(active) },
+            upNext = nextSource.filter { it.matches(active) },
             stats = pulpitStats(visibleEntries, System.currentTimeMillis()),
             historyAll = completedSource.size,
             latest = latestCompleted(completedSource.filter { it.matches(active) }),
@@ -213,9 +216,9 @@ class PulpitViewModel(
         viewModelScope.launch { library.setStatus(userId, entry.toSummary(), GameStatus.PLAYING) }
     }
 
-    fun saveReview(entry: LibraryEntry, rating: Int, text: String) {
+    fun saveReview(entry: LibraryEntry, rating: Int, text: String, spoiler: Boolean) {
         viewModelScope.launch {
-            library.saveReview(userId, entry.toSummary(), rating.takeIf { it in 1..10 }, text)
+            library.saveReview(userId, entry.toSummary(), rating.takeIf { it in 1..10 }, text, spoiler)
         }
     }
 

@@ -85,6 +85,27 @@ fun MediaScreen(
                 fontSize = 13.sp
             )
         }
+        item { SectionTitle(stringResource(R.string.media_activity)) }
+        if (state.moments.isEmpty()) {
+            item { EmptyLine(stringResource(R.string.media_activity_empty)) }
+        } else {
+            items(state.moments, key = { "${it.authorName}-${it.gameId}-${it.finished}-${it.at}" }) { moment ->
+                Text(
+                    text = stringResource(
+                        if (moment.finished) R.string.media_finished else R.string.media_started,
+                        moment.authorName,
+                        moment.title
+                    ),
+                    color = ShelfColors.text,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(ShelfColors.surface)
+                        .clickable { onOpenGame(moment.gameId) }
+                        .padding(12.dp)
+                )
+            }
+        }
         item { SectionTitle(stringResource(R.string.media_opinions)) }
         if (state.opinions.isEmpty()) {
             item { EmptyLine(stringResource(R.string.media_opinions_empty)) }
@@ -208,12 +229,21 @@ private fun OpinionCard(
                     )
                 }
                 opinion.review?.let { text ->
-                    Text(
-                        text,
-                        color = ShelfColors.text,
-                        fontSize = 14.sp,
-                        modifier = Modifier.padding(top = 6.dp)
-                    )
+                    var shown by remember(opinion.authorId, opinion.gameId, opinion.updatedAt) {
+                        mutableStateOf(!opinion.spoiler)
+                    }
+                    if (shown) {
+                        Text(
+                            text,
+                            color = ShelfColors.text,
+                            fontSize = 14.sp,
+                            modifier = Modifier.padding(top = 6.dp)
+                        )
+                    } else {
+                        TextButton(onClick = { shown = true }) {
+                            Text(stringResource(R.string.review_show_spoiler), color = ShelfColors.wishlist)
+                        }
+                    }
                 }
             }
         }

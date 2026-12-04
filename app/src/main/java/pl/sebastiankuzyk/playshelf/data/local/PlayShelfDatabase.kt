@@ -18,9 +18,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CustomListItemEntity::class,
         ReviewLikeEntity::class,
         ReviewCommentEntity::class,
-        FollowEntity::class
+        FollowEntity::class,
+        TimeToBeatEntity::class,
+        PriceAlertEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 abstract class PlayShelfDatabase : RoomDatabase() {
@@ -31,6 +33,8 @@ abstract class PlayShelfDatabase : RoomDatabase() {
     abstract fun customListDao(): CustomListDao
     abstract fun mediaDao(): MediaDao
     abstract fun followDao(): FollowDao
+    abstract fun timeDao(): TimeDao
+    abstract fun alertDao(): AlertDao
 
     companion object {
         private val MIGRATION_2_3 = object : Migration(2, 3) {
@@ -146,12 +150,42 @@ abstract class PlayShelfDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE library_entries ADD COLUMN upNext INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE library_entries ADD COLUMN favoriteRank INTEGER")
+                db.execSQL("ALTER TABLE library_entries ADD COLUMN reviewSpoiler INTEGER NOT NULL DEFAULT 0")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `time_to_beat` (
+                        `gameId` INTEGER NOT NULL,
+                        `mainHours` REAL,
+                        `extraHours` REAL,
+                        `completeHours` REAL,
+                        `fetchedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`gameId`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `price_alerts` (
+                        `userId` INTEGER NOT NULL,
+                        `gameId` INTEGER NOT NULL,
+                        `maxPln` REAL NOT NULL,
+                        PRIMARY KEY(`userId`, `gameId`)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun create(context: Context): PlayShelfDatabase {
             return Room.databaseBuilder(
                 context.applicationContext,
                 PlayShelfDatabase::class.java,
                 "playshelf.db"
-            ).addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+            ).addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 .fallbackToDestructiveMigration()
                 .build()
         }

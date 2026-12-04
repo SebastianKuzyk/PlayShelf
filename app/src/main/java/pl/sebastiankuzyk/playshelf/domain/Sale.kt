@@ -22,7 +22,10 @@ data class SaleHit(
     val storeName: String,
     val salePriceUsd: Double,
     val normalPriceUsd: Double,
-    val savingsPercent: Double
+    val savingsPercent: Double,
+    val cheapestEverUsd: Double? = null,
+    val alertMaxPln: Double? = null,
+    val belowAlert: Boolean = false
 )
 
 fun promotionPercent(offer: SaleOffer): Double {

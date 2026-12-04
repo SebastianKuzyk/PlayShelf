@@ -5,8 +5,11 @@ import kotlinx.coroutines.flow.map
 import pl.sebastiankuzyk.playshelf.data.local.MediaDao
 import pl.sebastiankuzyk.playshelf.data.local.ReviewCommentEntity
 import pl.sebastiankuzyk.playshelf.data.local.ReviewLikeEntity
+import pl.sebastiankuzyk.playshelf.domain.ActivityStamp
 import pl.sebastiankuzyk.playshelf.domain.CommunityOpinion
+import pl.sebastiankuzyk.playshelf.domain.FriendMoment
 import pl.sebastiankuzyk.playshelf.domain.OpinionComment
+import pl.sebastiankuzyk.playshelf.domain.friendMoments
 
 class MediaRepository(private val dao: MediaDao) {
     fun observeOpinions(viewerId: Long): Flow<List<CommunityOpinion>> =
@@ -23,9 +26,26 @@ class MediaRepository(private val dao: MediaDao) {
                     updatedAt = row.updatedAt,
                     likeCount = row.likeCount,
                     liked = row.liked > 0,
-                    commentCount = row.commentCount
+                    commentCount = row.commentCount,
+                    spoiler = row.reviewSpoiler != 0
                 )
             }
+        }
+
+    fun observeActivity(viewerId: Long): Flow<List<FriendMoment>> =
+        dao.observeActivity(viewerId).map { rows ->
+            friendMoments(
+                rows.map { row ->
+                    ActivityStamp(
+                        authorName = row.authorName,
+                        gameId = row.gameId,
+                        title = row.title,
+                        coverUrl = row.coverUrl,
+                        startedAt = row.startedAt,
+                        completedAt = row.completedAt
+                    )
+                }
+            )
         }
 
     fun observeComments(authorId: Long, gameId: Long): Flow<List<OpinionComment>> =
