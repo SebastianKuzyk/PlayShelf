@@ -16,11 +16,13 @@ import pl.sebastiankuzyk.playshelf.data.repository.MediaRepository
 import pl.sebastiankuzyk.playshelf.data.repository.TierRepository
 import pl.sebastiankuzyk.playshelf.domain.CommunityOpinion
 import pl.sebastiankuzyk.playshelf.domain.CommunityTier
+import pl.sebastiankuzyk.playshelf.domain.FriendMoment
 import pl.sebastiankuzyk.playshelf.domain.OpinionComment
 
 data class OpinionKey(val authorId: Long, val gameId: Long)
 
 data class MediaUi(
+    val moments: List<FriendMoment> = emptyList(),
     val opinions: List<CommunityOpinion> = emptyList(),
     val tiers: List<CommunityTier> = emptyList(),
     val thread: OpinionKey? = null,
@@ -36,6 +38,7 @@ class MediaViewModel(
     private val thread = MutableStateFlow<OpinionKey?>(null)
 
     val ui: StateFlow<MediaUi> = combine(
+        media.observeActivity(userId),
         media.observeOpinions(userId),
         tiers.observeCommunity(),
         thread,
@@ -43,8 +46,8 @@ class MediaViewModel(
             if (key == null) flowOf(emptyList())
             else media.observeComments(key.authorId, key.gameId)
         }
-    ) { opinions, lists, open, comments ->
-        MediaUi(opinions = opinions, tiers = lists, thread = open, comments = comments)
+    ) { moments, opinions, lists, open, comments ->
+        MediaUi(moments = moments, opinions = opinions, tiers = lists, thread = open, comments = comments)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MediaUi())
 
     fun toggleThread(authorId: Long, gameId: Long) {

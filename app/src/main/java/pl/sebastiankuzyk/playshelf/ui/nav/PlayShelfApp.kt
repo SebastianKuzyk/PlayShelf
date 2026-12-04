@@ -20,7 +20,10 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -39,7 +42,9 @@ import pl.sebastiankuzyk.playshelf.ui.detail.GameDetailScreen
 import pl.sebastiankuzyk.playshelf.ui.pulpit.PulpitScreen
 import pl.sebastiankuzyk.playshelf.ui.discover.DiscoverScreen
 import pl.sebastiankuzyk.playshelf.ui.profile.FriendProfileScreen
+import pl.sebastiankuzyk.playshelf.ui.LocalPlnRate
 import pl.sebastiankuzyk.playshelf.ui.profile.ProfileScreen
+import pl.sebastiankuzyk.playshelf.ui.profile.YearScreen
 import pl.sebastiankuzyk.playshelf.ui.search.SearchScreen
 import pl.sebastiankuzyk.playshelf.ui.theme.ShelfColors
 import pl.sebastiankuzyk.playshelf.domain.GameStatus
@@ -64,7 +69,10 @@ fun PlayShelfApp(container: AppContainer) {
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route.orEmpty()
     val showBar = route in tabs.map { it.route } || route == "search"
+    val plnRate by container.rates.usdPln.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { container.rates.refresh() }
 
+    CompositionLocalProvider(LocalPlnRate provides plnRate) {
     Scaffold(
         containerColor = ShelfColors.bg,
         contentColor = ShelfColors.text,
@@ -150,7 +158,15 @@ fun PlayShelfApp(container: AppContainer) {
                     ProfileScreen(
                         container = container,
                         onOpenGame = { id -> nav.navigate("game/$id") },
-                        onOpenFriend = { id -> nav.navigate("friend/$id") }
+                        onOpenFriend = { id -> nav.navigate("friend/$id") },
+                        onOpenYear = { nav.navigate("year") }
+                    )
+                }
+                composable("year") {
+                    YearScreen(
+                        container = container,
+                        onBack = { nav.popBackStack() },
+                        onOpenGame = { id -> nav.navigate("game/$id") }
                     )
                 }
                 composable(
@@ -218,5 +234,6 @@ fun PlayShelfApp(container: AppContainer) {
                 }
             }
         }
+    }
     }
 }

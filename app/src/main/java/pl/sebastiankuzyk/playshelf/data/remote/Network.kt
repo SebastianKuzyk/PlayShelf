@@ -29,6 +29,8 @@ object Network {
 
     fun cheapShark(client: OkHttpClient): CheapSharkApi = retrofit(client, "https://www.cheapshark.com/api/1.0/")
 
+    fun nbp(client: OkHttpClient): NbpApi = retrofit(client, "https://api.nbp.pl/")
+
     private inline fun <reified T> retrofit(client: OkHttpClient, baseUrl: String): T {
         return Retrofit.Builder()
             .baseUrl(baseUrl)

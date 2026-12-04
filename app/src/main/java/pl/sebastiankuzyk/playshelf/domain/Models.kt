@@ -36,7 +36,10 @@ data class LibraryEntry(
     val genres: List<String> = emptyList(),
     val platforms: List<String> = emptyList(),
     val startedAt: Long? = null,
-    val completedAt: Long? = null
+    val completedAt: Long? = null,
+    val upNext: Boolean = false,
+    val favoriteRank: Int? = null,
+    val reviewSpoiler: Boolean = false
 ) {
     fun toSummary(): GameSummary = GameSummary(
         id = gameId,

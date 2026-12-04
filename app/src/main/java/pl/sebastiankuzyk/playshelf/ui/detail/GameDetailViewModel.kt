@@ -22,8 +22,14 @@ import pl.sebastiankuzyk.playshelf.domain.GameStatus
 import pl.sebastiankuzyk.playshelf.domain.LibraryEntry
 import pl.sebastiankuzyk.playshelf.domain.LoadError
 import pl.sebastiankuzyk.playshelf.domain.Outcome
+import pl.sebastiankuzyk.playshelf.domain.BeatTimes
 import pl.sebastiankuzyk.playshelf.domain.PriceQuote
 import pl.sebastiankuzyk.playshelf.domain.PriceSnapshot
+import pl.sebastiankuzyk.playshelf.domain.parsePln
+import pl.sebastiankuzyk.playshelf.data.repository.AlertRepository
+import pl.sebastiankuzyk.playshelf.data.repository.TimeRepository
+
+enum class ShelfHint { None, FavoritesFull, UpNextFull }
 
 sealed interface PriceState {
     data object Loading : PriceState
@@ -41,7 +47,11 @@ data class DetailUi(
     val history: List<PriceSnapshot> = emptyList(),
     val reviewSaved: Boolean = false,
     val customLists: List<CustomListSummary> = emptyList(),
-    val listMembership: Set<Long> = emptySet()
+    val listMembership: Set<Long> = emptySet(),
+    val beat: BeatTimes? = null,
+    val beatChecked: Boolean = false,
+    val alertPln: Double? = null,
+    val hint: ShelfHint = ShelfHint.None
 )
 
 class GameDetailViewModel(
@@ -50,7 +60,10 @@ class GameDetailViewModel(
     private val games: GameRepository,
     private val library: LibraryRepository,
     private val deals: DealRepository,
-    private val customLists: CustomListRepository
+    private val customLists: CustomListRepository,
+    private val times: TimeRepository,
+    private val alerts: AlertRepository,
+    private val checkPrices: () -> Unit
 ) : ViewModel() {
     private val _ui = MutableStateFlow(DetailUi())
     val ui: StateFlow<DetailUi> = _ui.asStateFlow()
@@ -75,6 +88,16 @@ class GameDetailViewModel(
                     _ui.update { it.copy(customLists = lists, listMembership = member) }
                 }
         }
+        viewModelScope.launch {
+            times.observe(gameId).collect { beat ->
+                _ui.update { it.copy(beat = beat) }
+            }
+        }
+        viewModelScope.launch {
+            alerts.observe(userId, gameId).collect { max ->
+                _ui.update { it.copy(alertPln = max) }
+            }
+        }
         load()
     }
 
@@ -98,6 +121,7 @@ class GameDetailViewModel(
                         it.copy(loadingGame = false, game = result.value, note = DetailNote.None, gameError = null)
                     }
                     loadPrices(result.value.summary.title)
+                    loadTimes(result.value.summary.title)
                 }
                 is Outcome.Err -> {
                     val partial = saved?.asPartialDetails()
@@ -107,6 +131,7 @@ class GameDetailViewModel(
                             it.copy(loadingGame = false, game = partial, note = note, gameError = null)
                         }
                         loadPrices(partial.summary.title)
+                        loadTimes(partial.summary.title)
                     } else {
                         _ui.update {
                             it.copy(loadingGame = false, game = null, gameError = result.error, priceState = PriceState.Failed(result.error))
@@ -129,11 +154,46 @@ class GameDetailViewModel(
         viewModelScope.launch { library.remove(userId, gameId) }
     }
 
-    fun saveReview(rating: Int, text: String) {
+    fun saveReview(rating: Int, text: String, spoiler: Boolean) {
         val game = _ui.value.game ?: return
         viewModelScope.launch {
-            library.saveReview(userId, game.summary, rating.takeIf { it in 1..10 }, text)
+            library.saveReview(userId, game.summary, rating.takeIf { it in 1..10 }, text, spoiler)
             _ui.update { it.copy(reviewSaved = true) }
+        }
+    }
+
+    fun toggleUpNext() {
+        val game = _ui.value.game ?: return
+        viewModelScope.launch {
+            val ok = library.setUpNext(userId, game.summary, on = _ui.value.entry?.upNext != true)
+            _ui.update { it.copy(hint = if (ok) ShelfHint.None else ShelfHint.UpNextFull) }
+        }
+    }
+
+    fun toggleFavorite() {
+        val game = _ui.value.game ?: return
+        viewModelScope.launch {
+            val ok = library.toggleFavorite(userId, game.summary)
+            _ui.update { it.copy(hint = if (ok) ShelfHint.None else ShelfHint.FavoritesFull) }
+        }
+    }
+
+    fun saveAlert(raw: String) {
+        val value = parsePln(raw)
+        viewModelScope.launch {
+            alerts.set(userId, gameId, value)
+            if (value != null) checkPrices()
+        }
+    }
+
+    fun clearAlert() {
+        viewModelScope.launch { alerts.set(userId, gameId, null) }
+    }
+
+    private fun loadTimes(title: String) {
+        viewModelScope.launch {
+            times.load(gameId, title)
+            _ui.update { it.copy(beatChecked = true) }
         }
     }
 
@@ -162,7 +222,10 @@ class GameDetailViewModel(
                         container.games,
                         container.library,
                         container.deals,
-                        container.customLists
+                        container.customLists,
+                        container.times,
+                        container.alerts,
+                        container::checkPricesSoon
                     ) as T
                 }
             }

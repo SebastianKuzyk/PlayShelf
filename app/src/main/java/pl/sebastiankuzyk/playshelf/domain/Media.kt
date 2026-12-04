@@ -11,7 +11,17 @@ data class CommunityOpinion(
     val updatedAt: Long,
     val likeCount: Int,
     val liked: Boolean,
-    val commentCount: Int
+    val commentCount: Int,
+    val spoiler: Boolean = false
+)
+
+data class FriendMoment(
+    val authorName: String,
+    val gameId: Long,
+    val title: String,
+    val coverUrl: String?,
+    val finished: Boolean,
+    val at: Long
 )
 
 data class OpinionComment(
