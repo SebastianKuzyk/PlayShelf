@@ -1,6 +1,6 @@
 # PlayShelf
 
-Półka gracza w stylu Trakt: plakaty, statusy, opinie, tierlisty i ceny. Projekt otwiera się w Android Studio z katalogu głównego.
+Półka gracza: plakaty, statusy, opinie, tierlisty i ceny. Projekt otwiera się w Android Studio z katalogu głównego.
 
 ## Uruchomienie
 
